@@ -138,7 +138,8 @@ section {
 }
 
 /* ── REVEAL ON SCROLL ───────────────────────────────────────────────────────── */
-.reveal {
+/* Hidden only when scripts run (BaseLayout adds .js), so content stays readable without JavaScript. */
+.js .reveal {
   opacity: 0;
   transform: translateY(40px);
   transition:
@@ -146,7 +147,14 @@ section {
     transform 0.8s ease;
 }
 
-.reveal.visible {
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal {
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
+}
+
+.js .reveal.visible {
   opacity: 1;
   transform: translateY(0);
 }

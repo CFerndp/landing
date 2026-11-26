@@ -15,9 +15,9 @@
 
 ## 2. Text-first profile page (`/cv`)
 
-- [ ] 2.1 Create `src/pages/cv.astro` from the existing About, Experience, Education, Skills and Contact partials, with stable section anchors, a "Watch The Route" link and the CV download. Verify: `astro check` passes and `/cv` shows every data entry with JavaScript disabled.
-- [ ] 2.2 Point the Navbar section links at `/cv#…` and keep scroll-spy working there. Verify: in the browser, each nav link lands on its section and highlights.
-- [ ] 2.3 Document `/cv` in `README.md` and `.github/copilot-instructions.md`. Verify: the docs describe the page and its anchors.
+- [x] 2.1 Create `src/pages/cv.astro` from the existing About, Experience, Education, Skills and Contact partials, with stable section anchors, a "Watch The Route" link and the CV download. Verify: `astro check` passes and `/cv` shows every data entry with JavaScript disabled.
+- [x] 2.2 Point the Navbar section links at `/cv#…` and keep scroll-spy working there. Verify: in the browser, each nav link lands on its section and highlights.
+- [x] 2.3 Document `/cv` in `README.md` and `.github/copilot-instructions.md`. Verify: the docs describe the page and its anchors.
 
 ## 3. Chapter data and film controller
 

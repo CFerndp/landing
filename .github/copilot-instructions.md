@@ -88,8 +88,11 @@ _partials/
 ├── Experience/
 ├── Education/
 ├── Skills/
-└── Contact/
+├── Contact/
+└── CvHeader/       # /cv page header: name, role, "Watch The Route", CV download
 ```
+
+`src/pages/cv.astro` is the text-first profile at `/cv`, built from the About, Experience, Education, Skills and Contact partials plus `CvHeader`. It must stay complete and readable without JavaScript. Keep the section anchors stable: `#about`, `#experience`, `#education`, `#skills`, `#contact`. Navbar section links point to `/cv#…`.
 
 **Rule:** if a component is used in more than one page, it belongs in `components/`. If it is specific to one page, it belongs in `_partials/`.
 
@@ -149,7 +152,7 @@ Use **Tailwind utility classes** for structural, spacing, and layout rules that 
 - Base reset and `body`/`html` styles
 - Animated background grid
 - `@keyframes` declarations
-- `.reveal` / `.stagger-*` scroll animation utilities
+- `.reveal` / `.stagger-*` scroll animation utilities (hidden only under `.js`, which `BaseLayout` sets, so content stays visible without JavaScript; the observer lives in `BaseLayout`)
 - `.typewriter` animation utility
 - `.neon-card` utility (glass card base)
 - `.neon-list` utility (arrow bullet list)

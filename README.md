@@ -60,6 +60,7 @@ src/
 │   ├── _partials/          # Page-specific sections (not globally reusable)
 │   │   ├── About/
 │   │   ├── Contact/
+│   │   ├── CvHeader/
 │   │   ├── Education/
 │   │   ├── Experience/
 │   │   ├── Hero/
@@ -67,6 +68,8 @@ src/
 │   ├── blog/
 │   │   ├── index.astro     # Blog listing with category filters
 │   │   └── [slug].astro    # Individual post page
+│   ├── cv.astro            # Text-first profile (/cv)
+│   ├── route-lab.astro     # Unlisted 3D spike for The Route (noindex)
 │   └── index.astro         # Home page
 ├── styles/
 │   └── global.css          # @theme tokens, keyframes, global utilities
@@ -133,6 +136,20 @@ Components follow a strict three-tier hierarchy:
 
 All site content is typed and centralized in `src/data/`. Components never hardcode copy or configuration — they import from data files. When a concept (categories, skill colors, contact links) is needed in more than one place, it is defined once and imported everywhere.
 
+### Profile page (`/cv`)
+
+`/cv` is the complete, text-first profile: about, experience, education, skills and contact, rendered from `src/data/`. It reads fully without JavaScript and is the page assistive technology and search engines rely on. Its sections have stable anchors:
+
+| Anchor | Section |
+|---|---|
+| `/cv#about` | About |
+| `/cv#experience` | Experience |
+| `/cv#education` | Education |
+| `/cv#skills` | Skills |
+| `/cv#contact` | Contact |
+
+The header links back to the home film ("Watch The Route") and offers the CV PDF. The navbar section links point here.
+
 ### BaseLayout
 
 Every page wraps its content with `BaseLayout`. The layout automatically provides:
@@ -140,6 +157,7 @@ Every page wraps its content with `BaseLayout`. The layout automatically provide
 - Global CSS and font loading
 - `<Particles />` background animation
 - Konami code easter egg 🐕
+- A `js` class on `<html>` and the scroll-reveal observer: `.reveal` content is only hidden when scripts run, so every page stays readable without JavaScript
 
 ---
 

@@ -1,0 +1,46 @@
+---
+import { profile } from "../../../data/profile";
+import NeonButton from "../../../components/atoms/NeonButton/index.astro";
+---
+
+<header class="cv-header">
+    <h1 class="cv-header__name font-orbitron">{profile.name}</h1>
+    <p class="cv-header__role">{profile.subtitle}</p>
+    <p class="cv-header__location font-mono">{profile.location.replace("📍 ", "")}</p>
+    <div class="cv-header__actions">
+        <NeonButton href="/#camp" color="blue">Watch The Route</NeonButton>
+        <NeonButton href="/cv_cristian_fernandez.pdf" download="cv_cristian_fernandez.pdf" color="pink">Download CV (PDF)</NeonButton>
+    </div>
+</header>
+
+<style>
+    .cv-header {
+        position: relative;
+        z-index: 1;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 8rem 2rem 2rem;
+        text-align: center;
+    }
+    .cv-header__name {
+        margin: 0;
+        font-size: clamp(2rem, 6vw, 3.5rem);
+        color: #fff;
+    }
+    .cv-header__role {
+        margin: 0.5rem 0 0;
+        font-size: 1.25rem;
+        color: #00e5ff;
+    }
+    .cv-header__location {
+        margin: 0.25rem 0 0;
+        color: #9a9aa8;
+    }
+    .cv-header__actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+</style>

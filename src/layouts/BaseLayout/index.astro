@@ -17,6 +17,7 @@ const {
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
+        <script is:inline>document.documentElement.classList.add("js");</script>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="description" content={description} />
         <title>{title}</title>
@@ -41,6 +42,17 @@ const {
         </div>
 
         <script>
+            // ── Reveal on scroll ─────────────────────────────────────────────────────
+            const revealObserver = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) entry.target.classList.add("visible");
+                    });
+                },
+                { threshold: 0.1, rootMargin: "0px 0px -40px 0px" },
+            );
+            document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+
             // ── Console hint ─────────────────────────────────────────────────────────
             console.log("🕹️ Hint: Try the legendary code...");
 
