@@ -93,48 +93,63 @@ export function createMusic(ctx: AudioContext, initial: MusicState): Music {
     reverb.connect(wet).connect(output);
 
     // ── Pad ─────────────────────────────────────────────────────────────────
+    // Each chord is a fresh set of voices that fades in while the previous one fades out.
+    // Notes never slide in pitch: a sliding pad sounds like a siren.
     const padFilter = ctx.createBiquadFilter();
     padFilter.type = "lowpass";
-    padFilter.Q.value = 0.4;
+    padFilter.Q.value = 0.3;
     const padGain = ctx.createGain();
-    padGain.gain.value = 0.16;
+    padGain.gain.value = 0.2;
     padFilter.connect(padGain);
     padGain.connect(output);
     padGain.connect(reverb);
-    // A slow breath on the filter keeps the pad from sounding static.
-    const breath = ctx.createOscillator();
-    breath.frequency.value = 0.05;
-    const breathDepth = ctx.createGain();
-    breathDepth.gain.value = 180;
-    breath.connect(breathDepth).connect(padFilter.frequency);
-    breath.start();
-
-    const voices = [0, 1, 2, 3].map(() => {
-        const a = ctx.createOscillator();
-        a.type = "sawtooth";
-        a.detune.value = -7;
-        const b = ctx.createOscillator();
-        b.type = "triangle";
-        b.detune.value = 6;
-        const g = ctx.createGain();
-        g.gain.value = 0.25;
-        a.connect(g);
-        b.connect(g);
-        g.connect(padFilter);
-        a.start();
-        b.start();
-        return { a, b };
-    });
 
     let bar = 0;
     let chord: number[] = [];
-    function playChord(glide: number) {
+    let held: { stop: (when: number) => void }[] = [];
+    const ATTACK = 3;
+    const RELEASE = 5;
+
+    function voice(note: number, level: number) {
+        const f = hz(note);
+        const env = ctx.createGain();
+        const t = ctx.currentTime;
+        env.gain.setValueAtTime(0, t);
+        env.gain.linearRampToValueAtTime(level, t + ATTACK);
+        env.connect(padFilter);
+        // A warm blend: a sine, a slightly detuned triangle and a very quiet saw for air.
+        const parts: [OscillatorType, number, number][] = [
+            ["sine", 0, 0.6],
+            ["triangle", 4, 0.35],
+            ["sawtooth", -5, 0.06],
+        ];
+        const oscs = parts.map(([type, detune, gain]) => {
+            const o = ctx.createOscillator();
+            o.type = type;
+            o.frequency.value = f;
+            o.detune.value = detune;
+            const g = ctx.createGain();
+            g.gain.value = gain;
+            o.connect(g).connect(env);
+            o.start(t);
+            return o;
+        });
+        return {
+            stop(when: number) {
+                env.gain.cancelScheduledValues(when);
+                env.gain.setValueAtTime(env.gain.value, when);
+                env.gain.linearRampToValueAtTime(0, when + RELEASE);
+                oscs.forEach((o) => o.stop(when + RELEASE + 0.1));
+            },
+        };
+    }
+
+    function playChord() {
         chord = chordNotes(state, bar);
         const t = ctx.currentTime;
-        chord.forEach((note, i) => {
-            voices[i].a.frequency.setTargetAtTime(hz(note), t, glide);
-            voices[i].b.frequency.setTargetAtTime(hz(note), t, glide);
-        });
+        held.forEach((v) => v.stop(t));
+        // The low root is softer, so the chord stays light.
+        held = chord.map((note, i) => voice(note, i === 0 ? 0.18 : 0.25));
     }
 
     // ── Melody: soft FM bells ───────────────────────────────────────────────
@@ -152,11 +167,12 @@ export function createMusic(ctx: AudioContext, initial: MusicState): Music {
         const amp = ctx.createGain();
         const f = hz(note);
         carrier.frequency.value = f;
-        modulator.frequency.value = f * 3.5;
-        modGain.gain.setValueAtTime(f * 2.2, when);
-        modGain.gain.exponentialRampToValueAtTime(f * 0.1, when + 1.2);
+        // A harmonic ratio and a small, quickly fading index: a soft glass bell, not a laser.
+        modulator.frequency.value = f * 2;
+        modGain.gain.setValueAtTime(f * 0.9, when);
+        modGain.gain.exponentialRampToValueAtTime(f * 0.02, when + 0.6);
         amp.gain.setValueAtTime(0.0001, when);
-        amp.gain.exponentialRampToValueAtTime(0.6, when + 0.01);
+        amp.gain.exponentialRampToValueAtTime(0.5, when + 0.02);
         amp.gain.exponentialRampToValueAtTime(0.0001, when + 3);
         modulator.connect(modGain).connect(carrier.frequency);
         carrier.connect(amp).connect(bells);
@@ -169,7 +185,7 @@ export function createMusic(ctx: AudioContext, initial: MusicState): Music {
     const timers: number[] = [];
     function scheduleBar() {
         bar += 1;
-        playChord(1.2);
+        playChord();
         timers.push(window.setTimeout(scheduleBar, BAR_SECONDS * 1000));
     }
     function scheduleBell() {
@@ -190,11 +206,11 @@ export function createMusic(ctx: AudioContext, initial: MusicState): Music {
         output.gain.linearRampToValueAtTime(0.25 + state.intensity * 0.55, t + seconds);
         padFilter.frequency.cancelScheduledValues(t);
         padFilter.frequency.setValueAtTime(padFilter.frequency.value, t);
-        padFilter.frequency.linearRampToValueAtTime(450 + state.intensity * 1500, t + seconds);
+        padFilter.frequency.linearRampToValueAtTime(380 + state.intensity * 1100, t + seconds);
     }
 
-    padFilter.frequency.value = 450 + state.intensity * 1500;
-    playChord(0.01);
+    padFilter.frequency.value = 380 + state.intensity * 1100;
+    playChord();
     apply(3);
     timers.push(window.setTimeout(scheduleBar, BAR_SECONDS * 1000));
     timers.push(window.setTimeout(scheduleBell, 1500));
@@ -207,7 +223,7 @@ export function createMusic(ctx: AudioContext, initial: MusicState): Music {
             state = next;
             if (changedKey) {
                 bar = 0;
-                playChord(seconds / 3);
+                playChord();
             }
             apply(seconds);
         },
@@ -219,6 +235,7 @@ export function createMusic(ctx: AudioContext, initial: MusicState): Music {
         },
         stop() {
             timers.forEach((id) => clearTimeout(id));
+            held.forEach((v) => v.stop(ctx.currentTime));
         },
     };
 }

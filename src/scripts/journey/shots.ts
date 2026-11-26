@@ -40,15 +40,16 @@ export const LIGHT = {
         stars: 0.2, turbidity: 2, rayleigh: 1.6, mie: 0.004, sunDisc: 0, rays: 0, exposure: 0.9,
     },
     morning: {
-        sunElevation: 8, sunAzimuth: 70, keyFromSun: 1, keyColor: "#ffd49a", keyIntensity: 2.4,
-        skyTint: "#a9c3e6", groundTint: "#2f4a3a", ambient: 0.85, fogColor: "#b9c4d4", fogDensity: 0.0042,
-        stars: 0, turbidity: 4, rayleigh: 1.8, mie: 0.006, sunDisc: 1, rays: 0.4, exposure: 0.85,
+        // Behind the camera's shoulder: it lights the Siete Picos without shining into the frame.
+        sunElevation: 9, sunAzimuth: 25, keyFromSun: 1, keyColor: "#ffd49a", keyIntensity: 2.2,
+        skyTint: "#9fbbe0", groundTint: "#2f4a3a", ambient: 0.8, fogColor: "#a8b8cc", fogDensity: 0.0036,
+        stars: 0, turbidity: 3, rayleigh: 1.5, mie: 0.004, sunDisc: 0, rays: 0, exposure: 0.75,
     },
     /** Where the trail's sun ends when the visitor drags it all the way: high, clear day. */
     noon: {
-        sunElevation: 52, sunAzimuth: 15, keyFromSun: 1, keyColor: "#fff1d6", keyIntensity: 2.3,
-        skyTint: "#9fc0e8", groundTint: "#3a5a44", ambient: 0.9, fogColor: "#9fb6d2", fogDensity: 0.0028,
-        stars: 0, turbidity: 2.5, rayleigh: 1, mie: 0.003, sunDisc: 1, rays: 0, exposure: 0.65,
+        sunElevation: 52, sunAzimuth: 15, keyFromSun: 1, keyColor: "#fff1d6", keyIntensity: 2.1,
+        skyTint: "#9fc0e8", groundTint: "#3a5a44", ambient: 0.85, fogColor: "#94acc8", fogDensity: 0.0026,
+        stars: 0, turbidity: 2.5, rayleigh: 1, mie: 0.003, sunDisc: 0, rays: 0, exposure: 0.6,
     },
     dusk: {
         sunElevation: 4, sunAzimuth: 75, keyFromSun: 1, keyColor: "#ff9a6b", keyIntensity: 2,

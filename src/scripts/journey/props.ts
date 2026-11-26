@@ -36,7 +36,7 @@ function riseMatrices(mesh: THREE.InstancedMesh, items: { x: number; y: number; 
 
 // ── Forest ───────────────────────────────────────────────────────────────────
 
-export function buildForest(terrain: Terrain, count: number) {
+export function buildForest(terrain: Terrain, count: number, keepClear?: (x: number, z: number) => boolean) {
     const random = rng(terrain.seed * 7 + 3);
     const items: { x: number; y: number; z: number; s: number; r: number }[] = [];
     const { camp, yelmo } = LANDMARKS;
@@ -52,6 +52,7 @@ export function buildForest(terrain: Terrain, count: number) {
         if (random() > smooth(22, 8, h)) continue;
         if (Math.hypot(x - camp.x, z - camp.z) < 12) continue;
         if (Math.hypot(x - yelmo.x, (z - yelmo.z) / 0.8) < yelmo.radius * 1.1) continue;
+        if (keepClear?.(x, z)) continue;
         const s = 0.7 + random() * 0.9;
         items.push({ x, y: h + s * 1.3, z, s, r: random() * Math.PI * 2 });
     }
@@ -205,7 +206,8 @@ export function buildClimb(terrain: Terrain, from: THREE.Vector3) {
     const points: THREE.Vector3[] = [];
     const steps = 48;
     for (let i = 0; i <= steps; i++) {
-        const target = 0.8 + (top - 0.8) * (i / steps);
+        // Start above the boulders at the foot, so the climber is never hidden among them.
+        const target = 3.5 + (top - 3.5) * (i / steps);
         // Walk in from outside the dome until the ground reaches the wanted height, then sit just off the rock.
         let r = radius * 1.4;
         while (r > 0 && terrain.heightAt(cx + dir.x * r, cz + dir.y * r) < target) r -= 0.05;
@@ -220,8 +222,8 @@ export function buildClimb(terrain: Terrain, from: THREE.Vector3) {
 
     const climberMaterial = new THREE.MeshBasicNodeMaterial();
     climberMaterial.colorNode = color(PALETTE.routePink).mul(3);
-    const climber = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), climberMaterial);
-    const light = new THREE.PointLight(PALETTE.routePink, 3, 9, 1.6);
+    const climber = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 10), climberMaterial);
+    const light = new THREE.PointLight(PALETTE.routePink, 6, 12, 1.4);
     climber.add(light);
 
     const ropePoints = path.getSpacedPoints(160);
@@ -314,4 +316,32 @@ export function buildAurora() {
     }
     group.visible = false;
     return { group, amount };
+}
+
+// ── Summit flag ──────────────────────────────────────────────────────────────
+
+/** A flag on the top of the massif, and the marker spot for the current role. */
+export function buildSummitFlag(terrain: Terrain) {
+    const { x, z } = LANDMARKS.penalara;
+    const ground = terrain.heightAt(x, z);
+    const group = new THREE.Group();
+    group.position.set(x, ground, z);
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), new THREE.MeshStandardNodeMaterial({ color: "#d9d4cc", roughness: 0.6 }));
+    pole.position.y = 2.1;
+    group.add(pole);
+
+    const cloth = new THREE.PlaneGeometry(1.7, 1, 12, 4);
+    cloth.translate(0.85, 0, 0);
+    // No fog: the sunrise haze would wash the colour out.
+    const clothMaterial = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8, fog: false });
+    // The cloth ripples in the summit wind.
+    clothMaterial.positionNode = positionLocal.add(vec3(0, 0, sin(positionLocal.x.mul(2.4).sub(time.mul(3))).mul(positionLocal.x.mul(0.12))));
+    clothMaterial.colorNode = color(PALETTE.routePink);
+    clothMaterial.emissiveNode = color(PALETTE.routePink).mul(0.9);
+    const flag = new THREE.Mesh(cloth, clothMaterial);
+    flag.position.y = 3.6;
+    group.add(flag);
+
+    return { group, marker: { id: "", position: new THREE.Vector3(x, ground + 5.2, z) } };
 }

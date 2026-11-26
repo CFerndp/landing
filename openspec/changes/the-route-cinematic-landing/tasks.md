@@ -54,6 +54,16 @@
 - [x] 4.12 Generative music layer with per-chapter key and intensity, plus a reverb bus. Verify: the music analyser RMS is above 0 in every chapter, the root note changes between chapters, and no audio file is requested.
 - [x] 4.13 Spanish film at `/es/`: locale prop on `RouteFilm`, browser redirect with remembered choice, language switch, `lang` and `hreflang`, and Spanish titles and live-region text. Verify: an `es-ES` browser lands on `/es/#hash`, the switch persists, and the built HTML of both pages is complete.
 - [x] 4.14 Update `.github/copilot-instructions.md` and `README.md`: the Spanish exception, `journeyCopy.ts`, and how to add an entry's story. Verify: the docs match the code.
+- [x] 4.15 Review fixes:
+    - the Spanish film translates roles, highlights and "Present";
+    - trail markers all look the same, and lit camps announce their headline;
+    - the music pad crossfades whole chords and never slides in pitch (no "siren"), with softer bells;
+    - the trail sun no longer shines into the frame, and the cards are more opaque;
+    - the year timeline is a big, centred control with year marks;
+    - the wall camera rides with the climber, through a clear corridor;
+    - the summit flag carries a "Staff Engineer · GoodHabitz" marker;
+    - "Read as text" and the other top-bar actions are prominent buttons.
+    Verify: Spanish panels show no English, screenshots of trail, wall and summit, music RMS above 0 per chapter.
 
 ## 5. Resilience
 

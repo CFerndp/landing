@@ -9,7 +9,7 @@ import { createCamp } from "./camp";
 import { createPost } from "./post";
 import { createSoundscape, type Soundscape } from "./audio";
 import { createShots, LIGHT, type Shot, type Vec3 } from "./shots";
-import { buildAurora, buildCairns, buildClimb, buildCloudSea, buildForest, buildRiver, buildSummitRopes, buildTrailCamps, type Marker } from "./props";
+import { buildAurora, buildCairns, buildClimb, buildCloudSea, buildSummitFlag, buildForest, buildRiver, buildSummitRopes, buildTrailCamps, type Marker } from "./props";
 import { journey } from "../../data/journey";
 
 export type Tier = "high" | "medium" | "low";
@@ -124,13 +124,23 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     const shots = createShots(terrain);
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 2000);
 
+    // A clear corridor in front of El Yelmo's climbing face, so nothing hides the climber.
+    const wallDir = new THREE.Vector2(shots.wall.position[0] - LANDMARKS.yelmo.x, shots.wall.position[2] - LANDMARKS.yelmo.z).normalize();
+    const keepClear = (x: number, z: number) => {
+        const dx = x - LANDMARKS.yelmo.x;
+        const dz = z - LANDMARKS.yelmo.z;
+        const along = dx * wallDir.x + dz * wallDir.y;
+        const across = Math.abs(dx * -wallDir.y + dz * wallDir.x);
+        return along > 0 && along < LANDMARKS.yelmo.radius * 2.8 && across < 9;
+    };
+
     const { material: terrainMaterial, uniforms } = createTerrainMaterial();
     scene.add(new THREE.Mesh(buildTerrainGeometry(terrain, tier.segments), terrainMaterial));
-    const boulders = buildBoulders(terrain, tier.boulders, createGraniteMaterial());
+    const boulders = buildBoulders(terrain, tier.boulders, createGraniteMaterial(), keepClear);
     scene.add(boulders.mesh);
     const camp = createCamp(LANDMARKS.camp);
     scene.add(camp.group);
-    const forest = buildForest(terrain, tier.trees);
+    const forest = buildForest(terrain, tier.trees, keepClear);
     scene.add(forest.mesh);
     const river = buildRiver(terrain, uniforms.rise);
     scene.add(river.mesh);
@@ -144,6 +154,21 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     const climb = buildClimb(terrain, v3(shots.wall.position));
     climb.group.visible = false;
     scene.add(climb.group);
+    // The wall camera rides with the climber: always framed, a little below centre.
+    const wallOut = new THREE.Vector3(shots.wall.position[0] - LANDMARKS.yelmo.x, 0, shots.wall.position[2] - LANDMARKS.yelmo.z).normalize();
+    const climbCamera = (at: THREE.Vector3, position: THREE.Vector3, target: THREE.Vector3) => {
+        // Out from the face and a little above, looking down onto the climber: nothing in between.
+        position.copy(at).addScaledVector(wallOut, 10).add(new THREE.Vector3(0, 6, 0));
+        target.copy(at).add(new THREE.Vector3(0, 1.2, 0));
+    };
+    {
+        const start = climb.setProgress(0).clone();
+        const p = new THREE.Vector3();
+        const t = new THREE.Vector3();
+        climbCamera(start, p, t);
+        shots.wall.position = [p.x, p.y, p.z];
+        shots.wall.target = [t.x, t.y, t.z];
+    }
     let climbProgress = 0;
     const summitTop = terrain.heightAt(LANDMARKS.penalara.x, LANDMARKS.penalara.z);
     const cloudSea = buildCloudSea(summitTop * 0.55);
@@ -156,7 +181,15 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     scene.add(aurora.group);
     let auroraTarget = 0;
     let auroraNow = 0;
-    const markersByChapter: Partial<Record<ChapterId, Marker[]>> = { valley: cairns.markers, trail: trailCamps.markers };
+    const flag = buildSummitFlag(terrain);
+    scene.add(flag.group);
+    // The summit marker names the current role (the summit chapter's only entry).
+    const summitEntry = entriesOf("summit")[0];
+    const markersByChapter: Partial<Record<ChapterId, Marker[]>> = {
+        valley: cairns.markers,
+        trail: trailCamps.markers,
+        summit: summitEntry ? [{ ...flag.marker, id: summitEntry.id }] : [],
+    };
     const campGround = terrain.heightAt(LANDMARKS.camp.x, LANDMARKS.camp.z);
     const atmosphere = createAtmosphere(scene, renderer);
     const headlampLight = new THREE.SpotLight("#d8f4ff", 0, 60, 0.3, 0.6, 1.4);
@@ -431,10 +464,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         setClimbProgress(progress) {
             climbProgress = THREE.MathUtils.clamp(progress, 0, 1);
             const at = climb.setProgress(climbProgress);
-            if (current === "wall" && !step) {
-                // Follow the climber up the face.
-                view.target.lerpVectors(v3(shots.wall.target), at, 0.55 * climbProgress);
-            }
+            if (current === "wall" && !step) climbCamera(at, view.position, view.target);
         },
         setTrailProgress(progress) {
             trailProgress = THREE.MathUtils.clamp(progress, 0, 1);

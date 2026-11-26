@@ -86,6 +86,8 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const sunInput = root.querySelector<HTMLInputElement>("[data-sun-input]");
     const markerLayer = q<HTMLElement>("[data-film-markers]");
     const markerButtons = new Map<string, HTMLButtonElement>();
+    /** Camps only announce themselves once the visitor has moved the sun. */
+    let sunMoved = false;
     root.querySelectorAll<HTMLButtonElement>("[data-marker]").forEach((b) => markerButtons.set(b.dataset.marker as string, b));
 
     // The served title stays for the opening chapter, so a crawler that runs scripts sees the same title.
@@ -160,7 +162,11 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         if (panel.open) panel.close();
         if (change.to === "wall") resetClimb();
         if (sunInput && change.to === "trail") {
+            sunMoved = false;
             sunInput.value = "0";
+            sunInput.closest(".sun")?.classList.remove("is-touched");
+            const yearOut = root.querySelector<HTMLElement>("[data-sun-year]");
+            if (yearOut) yearOut.textContent = section.dataset.year ?? "";
             sunInput.setAttribute("aria-valuetext", section.dataset.year ?? "");
         }
     }
@@ -268,6 +274,11 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         const to = { metres: Number(section.dataset.toMetres), year: Number(section.dataset.toYear) };
         const reading = { metres: from.metres + (to.metres - from.metres) * p, year: from.year + (to.year - from.year) * p };
         setReading(reading.metres, reading.year);
+        sunMoved = true;
+        sunInput.closest(".sun")?.classList.add("is-touched");
+        const yearOut = root.querySelector<HTMLElement>("[data-sun-year]");
+        if (yearOut) yearOut.textContent = String(Math.round(reading.year));
+        root.querySelectorAll<HTMLElement>("[data-tick]").forEach((tick) => tick.classList.toggle("is-lit", Number(tick.textContent) <= reading.year + 0.01));
         sunInput.setAttribute("aria-valuetext", String(Math.round(reading.year)));
         options.onSun?.(p);
     }
@@ -414,6 +425,11 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
                 const button = markerButtons.get(m.id);
                 if (!button || !m.visible) continue;
                 shown.add(m.id);
+                // A camp that lights up tells its story once, the same way the wall's pitches do.
+                if (m.lit && sunMoved && !button.classList.contains("is-lit")) {
+                    const headline = root.querySelector<HTMLElement>(`article[data-entry="${m.id}"]`)?.dataset.headline;
+                    if (headline) showToast(headline);
+                }
                 button.classList.toggle("is-lit", !!m.lit);
                 button.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, calc(-100% - 0.9rem))`;
             }

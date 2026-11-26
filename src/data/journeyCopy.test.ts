@@ -35,6 +35,15 @@ describe("journey copy", () => {
         }
     });
 
+    it("translates every role and highlight for Spanish, in the CV's order", () => {
+        const cv = new Map<string, string[]>([...experience.map((e) => [e.id, e.items] as const), ...education.map((e) => [e.id, e.details] as const)]);
+        for (const id of entryIds) {
+            const e = journeyCopy.es.entries[id];
+            expect(e.role?.trim(), `es.${id}.role`).toBeTruthy();
+            expect(e.points?.length, `es.${id}.points`).toBe(cv.get(id)?.length);
+        }
+    });
+
     it("fills placeholders", () => {
         expect(fill(journeyCopy.es.ui.announceChapter, { n: 3, total: 5, title: "El sendero" })).toBe("Capítulo 3 de 5: El sendero");
     });

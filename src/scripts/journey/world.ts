@@ -41,8 +41,8 @@ export interface BoulderField {
     setRise(rise: number): void;
 }
 
-export function buildBoulders(terrain: Terrain, count: number, material: THREE.Material): BoulderField {
-    const boulders = scatterBoulders(terrain, count);
+export function buildBoulders(terrain: Terrain, count: number, material: THREE.Material, keepClear?: (x: number, z: number) => boolean): BoulderField {
+    const boulders = scatterBoulders(terrain, count).filter((b) => !keepClear?.(b.x, b.z));
     const mesh = new THREE.InstancedMesh(boulderGeometry(terrain.seed), material, boulders.length);
     const matrix = new THREE.Matrix4();
     const q = new THREE.Quaternion();

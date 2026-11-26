@@ -270,6 +270,14 @@ Each chapter sets the root, the scale, the intensity and the note density:
 
 Chapter changes ramp the music bus and glide to the new chord. Nature layers drop to about 60 % so the music carries the film.
 
+### 17. Review after phase 4b
+
+- **Spanish completeness:** roles, highlights and "Present" are translated in `journeyCopy.ts`, so the Spanish film shows no English. `/cv` keeps the English originals.
+- **Music:** a chord change starts fresh voices with a 3 s attack and 5 s release; pitches never glide, because gliding read as a siren. The bells use a harmonic 2:1 FM ratio with a small index.
+- **Readability:** the beat and the toasts sit on a dark translucent plate. The trail sun stays behind the camera, without a sun disc or rays.
+- **Interaction clarity:** the trail's year timeline is a large, centred control with year marks that pulses until it is first moved. The wall camera follows the climber from out and above the face, through a corridor kept clear of boulders and trees.
+- **Less-interactive path:** "Read as text" is the primary button in the top bar, next to the prompt "Prefer plain text?"
+
 ### Phase 4 measurements (2026-11-26)
 
 WebGL2 on the Intel iGPU, high tier, static shot per chapter, 2.5 s each, same session:

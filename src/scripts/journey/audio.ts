@@ -141,11 +141,11 @@ export function createSoundscape(): Soundscape {
             const osc = c.createOscillator();
             osc.frequency.value = freq;
             const amp = c.createGain();
-            amp.gain.value = 0.04;
+            amp.gain.value = 0.02;
             const fast = c.createOscillator();
             fast.frequency.value = rate;
             const fastDepth = c.createGain();
-            fastDepth.gain.value = 0.04;
+            fastDepth.gain.value = 0.02;
             fast.connect(fastDepth).connect(amp.gain);
             const slow = c.createOscillator();
             slow.frequency.value = 0.6 + Math.random() * 0.5;
