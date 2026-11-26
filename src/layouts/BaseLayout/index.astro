@@ -5,11 +5,14 @@ import Particles from "../../components/organisms/Particles/index.astro";
 interface Props {
     title?: string;
     description?: string;
+    /** Render the CSS particle backdrop. Pages with their own WebGL scene turn it off. */
+    particles?: boolean;
 }
 
 const {
     title = "Cristian Fernandez — Staff Engineer",
     description = "Staff Engineer, Tech Lead and Associate Professor based in Madrid, Spain.",
+    particles = true,
 } = Astro.props;
 ---
 
@@ -32,7 +35,7 @@ const {
     <body
         class="bg-dark-bg text-[#e0e0e8] font-rajdhani overflow-x-hidden leading-relaxed"
     >
-        <Particles />
+        {particles && <Particles />}
         <slot />
 
         <!-- ── Lightbox ──────────────────────────────────────────────────────── -->

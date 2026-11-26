@@ -1,6 +1,10 @@
 ---
 import { profile } from "../../../data/profile";
 import NeonButton from "../../../components/atoms/NeonButton/index.astro";
+import { experience } from "../../../data/experience";
+
+// The oldest job is the start of the route, at the foot of the wall.
+const firstYear = experience.at(-1)?.date.match(/\d{4}/)?.[0];
 ---
 
 <header class="cv-header">
@@ -11,6 +15,14 @@ import NeonButton from "../../../components/atoms/NeonButton/index.astro";
         <NeonButton href="/#camp" color="blue">Watch The Route</NeonButton>
         <NeonButton href="/cv_cristian_fernandez.pdf" download="cv_cristian_fernandez.pdf" color="pink">Download CV (PDF)</NeonButton>
     </div>
+    {
+        firstYear && (
+            <p class="cv-header__route font-mono">
+                Scroll to climb down the route: today at the top, {firstYear} on the ground. Click a glowing hold to jump
+                to that job.
+            </p>
+        )
+    }
 </header>
 
 <style>
@@ -42,5 +54,26 @@ import NeonButton from "../../../components/atoms/NeonButton/index.astro";
         justify-content: center;
         gap: 1rem;
         margin-top: 2rem;
+    }
+    /* Shown only once the wall runs with clickable holds (set by routeScene.ts). */
+    .cv-header__route {
+        display: none;
+        margin: 2rem 0 0;
+        max-width: 46ch;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        color: rgba(224, 224, 232, 0.6);
+    }
+    :global(html[data-route="interactive"]) .cv-header__route {
+        display: block;
+    }
+    /* Wide screens: text on the left, the wall on the right. */
+    @media (min-width: 1240px) {
+        .cv-header {
+            text-align: left;
+        }
+        .cv-header__actions {
+            justify-content: flex-start;
+        }
     }
 </style>

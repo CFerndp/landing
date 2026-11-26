@@ -1,0 +1,89 @@
+---
+/**
+ * Fixed WebGL backdrop for the home page: the "Blacklight Route" climbing wall.
+ * The canvas is decorative (aria-hidden); every piece of content stays in the DOM.
+ * three.js is loaded lazily after first paint, and only when WebGL is available.
+ */
+interface Props {}
+---
+
+<div class="route-scene" data-state="idle" aria-hidden="true">
+    <canvas class="route-scene__canvas"></canvas>
+    <div class="route-scene__veil"></div>
+</div>
+
+<script>
+    const root = document.querySelector<HTMLElement>(".route-scene");
+    const canvas = root?.querySelector<HTMLCanvasElement>("canvas");
+
+    function hasWebGL(): boolean {
+        try {
+            const c = document.createElement("canvas");
+            return !!c.getContext("webgl2");
+        } catch {
+            return false;
+        }
+    }
+
+    async function boot() {
+        if (!root || !canvas) return;
+        if (!hasWebGL()) {
+            root.dataset.state = "unsupported";
+            return;
+        }
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        try {
+            const { startRouteScene } = await import("../../../scripts/routeScene");
+            startRouteScene({ canvas, reducedMotion });
+            requestAnimationFrame(() => (root.dataset.state = "ready"));
+        } catch (err) {
+            console.error("[route] WebGL scene failed to start", err);
+            root.dataset.state = "unsupported";
+        }
+    }
+
+    // Let the text paint first; the wall fades in afterwards.
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200));
+    if (document.readyState === "complete") idle(boot);
+    else window.addEventListener("load", () => idle(boot), { once: true });
+</script>
+
+<style>
+    .route-scene {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 1.4s ease;
+    }
+
+    .route-scene[data-state="ready"] {
+        opacity: 1;
+    }
+
+    .route-scene__canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    /* Keeps text readable where it overlaps the wall. */
+    .route-scene__veil {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            90deg,
+            rgba(7, 5, 13, 0.82) 0%,
+            rgba(7, 5, 13, 0.55) 38%,
+            rgba(7, 5, 13, 0) 62%
+        );
+    }
+
+
+    @media (max-width: 1239px) {
+        .route-scene__veil {
+            background: rgba(7, 5, 13, 0.62);
+        }
+    }
+</style>

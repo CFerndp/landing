@@ -24,7 +24,7 @@ See proposal.md for the motivation. Current state that shapes the approach:
 - Photoreal terrain, imported models or textures.
 - Free-roam navigation (walking the camera anywhere). Interactions are constrained per chapter.
 - A CMS or editable chapter content beyond `src/data/`.
-- 3D on `/cv` or the blog.
+- 3D on the blog. `/cv` has only a decorative climbing-wall backdrop (below), never the film.
 
 ## Decisions
 
@@ -152,6 +152,11 @@ A tiny inline check in `BaseLayout` runs `if ("modelContext" in document)` and o
   - `NeonBadge` and `NeonButton` become generic `Badge` and `Button` with accent variants;
   - hardcoded hexes are replaced with tokens.
 - Particles are removed from `BaseLayout`, and the blog keeps a quiet static background.
+- `/cv` keeps the UV-lit climbing wall from the `feat/blacklight-route` experiment (`RouteScene` partial, `src/scripts/routeScene.ts`, plain WebGL2 `three`):
+  - scrolling lowers the camera down the wall; each experience card owns one glowing hold, today at the top and the first job at the foot;
+  - from 1240 px with room beside the text column, the wall sits on the right and its holds are clickable (they scroll to the card);
+  - narrower screens get an ambient backdrop behind a dark veil: no date tags, a faint rope, nothing clickable;
+  - it loads after the page is idle, only when WebGL2 exists, and pauses when the tab is hidden; the text never depends on it.
 
 ## Risks / Trade-offs
 

@@ -20,6 +20,25 @@ The `/cv` page SHALL show the about text, all experience entries, all education 
 - **WHEN** an experience entry has no highlight bullets
 - **THEN** its role, company and dates are shown and no empty list is rendered
 
+### Requirement: Climbing-wall backdrop
+
+The `/cv` page SHALL show a decorative climbing wall behind the content, with one hold per experience entry, that never covers or replaces the text and adapts to the screen width.
+
+#### Scenario: Wide screen
+
+- **WHEN** the viewport is at least 1240 px wide and there is room beside the text column
+- **THEN** the wall shows on the right, the hold of the card in view glows, and selecting a hold scrolls to its card
+
+#### Scenario: Phone or tablet
+
+- **WHEN** the viewport is narrower than that
+- **THEN** the wall is an ambient backdrop under a dark veil, with no tags or clickable holds, and the page has no horizontal scroll
+
+#### Scenario: No WebGL
+
+- **WHEN** WebGL2 is unavailable or the scene fails to start
+- **THEN** the page shows its plain background and all content as normal
+
 ### Requirement: Works without JavaScript
 
 The `/cv` page SHALL be fully readable with JavaScript disabled.

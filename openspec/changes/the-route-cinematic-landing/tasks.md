@@ -81,12 +81,16 @@
     - higher peaks beyond the summit, a dashed route onwards and a "Next summit? Let's talk" email link, with new summit words.
     Verify: logo test (files exist and are mapped to real entries), and screenshots of the valley, trail, panel, summit and `/cv`.
 
+## 4c. Static page
+
+- [x] 4.19 Bring the climbing-wall backdrop from `feat/blacklight-route` to `/cv`: one hold per experience card, left column with the wall on the right from 1240 px, ambient behind a veil below that (no tags, faint rope), and the navbar switching to the menu button under 900 px. Verify: `/cv` at 390, 820, 1024 and 2500 px with no horizontal scroll and all nav links reachable.
+
 ## 5. Resilience
 
 - [ ] 5.1 Implement the quality tiers with the startup probe and runtime step-down. Verify: forcing low fps (CPU throttling ×6) steps the tier down within 3 s without a crash.
 - [ ] 5.2 Build the 2D fallback: an SVG topographic map generated at build time from `heightAt`, driven by the same controller. Verify: with WebGL disabled (`--disable-webgl`) all chapters, captions and controls work.
 - [ ] 5.3 Reduced motion (cross-fades, no ambient motion) and pausing when the tab is hidden (render and audio). Verify: an emulated `prefers-reduced-motion` walkthrough, and no rAF callbacks while the tab is hidden.
-- [ ] 5.4 Weight budget. Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, and `/cv` and the blog request no three.js chunk (checked in the network panel).
+- [ ] 5.4 Weight budget. Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, `/cv` loads only the climbing-wall chunk after idle, and the blog requests no three.js chunk (checked in the network panel).
 
 ## 6. Visual identity restyle
 

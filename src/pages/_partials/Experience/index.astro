@@ -11,7 +11,11 @@ import { logos } from "../../../data/logos";
     <div class="timeline">
         {
             experience.map((item, index) => (
-                <div class={`reveal stagger-${(index % 5) + 1}`}>
+                <div
+                    class={`reveal stagger-${(index % 5) + 1}`}
+                    data-route-hold={item.date}
+                    tabindex="-1"
+                >
                     <TimelineItem
                         date={item.date}
                         role={item.role}

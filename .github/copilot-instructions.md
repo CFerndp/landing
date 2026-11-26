@@ -91,10 +91,21 @@ _partials/
 ├── Education/
 ├── Skills/
 ├── Contact/
-└── CvHeader/       # /cv page header: name, role, "Watch The Route", CV download
+├── CvHeader/       # /cv page header: name, role, "Watch The Route", CV download
+└── RouteScene/     # /cv WebGL climbing-wall backdrop (decorative)
 ```
 
 `src/pages/cv.astro` is the text-first profile at `/cv`, built from the About, Experience, Education, Skills and Contact partials plus `CvHeader`. It must stay complete and readable without JavaScript. Keep the section anchors stable: `#about`, `#experience`, `#education`, `#skills`, `#contact`. Navbar section links point to `/cv#…`.
+
+### `/cv` climbing wall
+
+`/cv` renders a UV-lit climbing wall behind the content (`_partials/RouteScene/` + `src/scripts/routeScene.ts`, plain WebGL2 `three`, loaded with a dynamic `import()` once the page is idle):
+
+- Scrolling lowers the camera down the wall: the top is today, the floor is the first job.
+- Every experience card carries `data-route-hold="<date>"`; the scene adds one glowing hold per card, at the height the camera reaches when that card is centred, linked by a rope. A new entry in `experience.ts` adds a hold automatically.
+- From 1240 px with room beside the text, sections use a left column, the wall shows on the right and clicking a hold scrolls to its card (`html[data-route="interactive"]`). Narrower screens get an ambient backdrop under a dark veil: no date tags, a faint rope, nothing clickable (`data-route="ambient"`).
+- Fallbacks: no WebGL → the canvas stays hidden; reduced motion → no easing, parallax or dust; the loop pauses when the tab is hidden.
+- The canvas is `aria-hidden`; never put content in it. The page passes `particles={false}` to `BaseLayout`.
 
 **Rule:** if a component is used in more than one page, it belongs in `components/`. If it is specific to one page, it belongs in `_partials/`.
 
@@ -346,7 +357,7 @@ Do **not** place post images inside `src/` — they must live in `public/blog/[s
 
 - Global CSS import
 - Font preloads (Orbitron, Rajdhani, Share Tech Mono)
-- `<Particles />` organism — background animation on every page
+- `<Particles />` organism — background animation (pages with their own WebGL backdrop, like `/cv`, pass `particles={false}`)
 - Konami code easter egg script
 
 When creating a new page, always wrap it with `BaseLayout`:

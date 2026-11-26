@@ -199,7 +199,14 @@
 .hamburger.active span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .hamburger.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
-@media (max-width: 600px) {
+/* Tablets and small laptops: eight links fit only with tighter spacing. */
+@media (max-width: 1150px) {
+    .nav-links { gap: 0.4rem; }
+    .nav-link { letter-spacing: 1px; padding: 0.4rem 0.55rem; }
+}
+
+/* Below this the links no longer fit on one line: switch to the menu button. */
+@media (max-width: 900px) {
     .nav-inner {
         padding: 0.9rem 1.25rem;
         justify-content: flex-start;
