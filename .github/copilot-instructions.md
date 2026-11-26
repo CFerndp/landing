@@ -97,6 +97,10 @@ _partials/
 
 `src/pages/cv.astro` is the text-first profile at `/cv`, built from the About, Experience, Education, Skills and Contact partials plus `CvHeader`. It must stay complete and readable without JavaScript. Keep the section anchors stable: `#about`, `#experience`, `#education`, `#skills`, `#contact`. Navbar section links point to `/cv#…`.
 
+### Film, wall or text (`src/lib/view.ts`)
+
+Each visit gets one version: the film on `/`, `/cv` with the climbing wall, or `/cv` as plain text. `decideView` (head, free signals) → `gpuVerdict` (after paint, before three.js) → `frameVerdict` (median frame time while running). `decideView` and `runHead` are inlined into the `<head>` with `toString`: keep them self-contained (no imports or outside helpers). `?view=film|wall|text` forces a version and sticks; `?view=auto` resets. Crawlers are never redirected.
+
 ### `/cv` climbing wall
 
 `/cv` renders a UV-lit climbing wall behind the content (`_partials/RouteScene/` + `src/scripts/routeScene.ts`, plain WebGL2 `three`, loaded with a dynamic `import()` once the page is idle):

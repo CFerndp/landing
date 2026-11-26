@@ -87,8 +87,8 @@
 
 ## 5. Resilience
 
-- [ ] 5.1 Implement the quality tiers with the startup probe and runtime step-down. Verify: forcing low fps (CPU throttling ×6) steps the tier down within 3 s without a crash.
-- [ ] 5.2 Build the 2D fallback: an SVG topographic map generated at build time from `heightAt`, driven by the same controller. Verify: with WebGL disabled (`--disable-webgl`) all chapters, captions and controls work.
+- [x] 5.1 Choose the version per device in three stages (design § 19): head signals, a GPU probe before any three.js download, and the frame-time check while running. Replaces the in-film quality step-down. Verify: Vitest for `decideView`, `gpuVerdict`, `frameVerdict` and the shipped head script; on the production build `?view=text` requests no three.js, `?view=wall` no film chunk, and each takes one navigation.
+- [x] 5.2 ~~SVG 2D fallback map~~: superseded by the plain-text and wall versions of `/cv` (task 5.1), at Cristian's request.
 - [ ] 5.3 Reduced motion (cross-fades, no ambient motion) and pausing when the tab is hidden (render and audio). Verify: an emulated `prefers-reduced-motion` walkthrough, and no rAF callbacks while the tab is hidden.
 - [ ] 5.4 Weight budget. Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, `/cv` loads only the climbing-wall chunk after idle, and the blog requests no three.js chunk (checked in the network panel).
 

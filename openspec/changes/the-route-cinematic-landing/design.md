@@ -317,6 +317,16 @@ WebGL2 on the Intel iGPU, high tier, static shot per chapter, 2.5 s each, same s
 
 At DPR 1 every shot is vsync-capped at 60 fps. At DPR 1.5 the summit is the heaviest at about 32 fps, so the runtime step-down (task 5.1) matters on HiDPI laptops with integrated GPUs. The scene chunk is 252 KB gzipped (budget 400 KB).
 
+### 19. Three versions, chosen by the device
+
+Cristian asked for the site to pick, at load, one of: the film (`/`), `/cv` with the climbing wall, or `/cv` as plain text. Speed comes first, so the checks go from free to costly and stop as early as they can:
+
+1. **Head (blocking, < 1 ms, 1.3 KB gzipped):** `decideView` in `src/lib/view.ts`, inlined with `toString` so the tests cover the shipped code. In order: crawler (never redirected), `?view=`, a choice by hand, a cached downgrade (versioned, 14 days), Save-Data, connection type, `deviceMemory`, `hardwareConcurrency`. Missing signals count as unknown. It runs before the Spanish redirect, so there is at most one hop.
+2. **After first paint, before any three.js:** one WebGL2 context with `failIfMajorPerformanceCaveat`, plus the unmasked renderer string. No WebGL, or a software renderer (SwiftShader, llvmpipe), means plain text.
+3. **While running:** the median frame time over 90 frames after a 30-frame warm-up, restarted when the tab is hidden. Over 50 ms moves the film to the wall, and the wall to plain text. The downgrade is cached.
+
+Reduced motion is not part of the choice (open question for Cristian).
+
 ## Migration Plan
 
 1. Build the spike on a separate route (`/route-lab`, not linked or indexed) and keep `/` unchanged until the gate passes.

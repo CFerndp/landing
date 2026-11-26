@@ -13,29 +13,44 @@ interface Props {}
 </div>
 
 <script>
+    import { frameVerdict, gpuVerdict } from "../../../lib/view";
+    import { currentView, probeGPU, rememberDowngrade, sampleFrames, viewIsFinal } from "../../../scripts/viewProbe";
+
     const root = document.querySelector<HTMLElement>(".route-scene");
     const canvas = root?.querySelector<HTMLCanvasElement>("canvas");
 
-    function hasWebGL(): boolean {
-        try {
-            const c = document.createElement("canvas");
-            return !!c.getContext("webgl2");
-        } catch {
-            return false;
-        }
+    /** Automatic choices only: the page stays as plain text from now on. */
+    function toText() {
+        if (!viewIsFinal()) rememberDowngrade("text");
     }
 
     async function boot() {
         if (!root || !canvas) return;
-        if (!hasWebGL()) {
+        // The head script already chose "text" (save-data, slow network, a choice by hand…).
+        if (currentView() === "text") {
             root.dataset.state = "unsupported";
+            return;
+        }
+        const gpu = probeGPU();
+        if (!gpu.webgl2 || (!viewIsFinal() && gpuVerdict(gpu) === "text")) {
+            root.dataset.state = "unsupported";
+            if (gpu.webgl2) toText();
             return;
         }
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         try {
             const { startRouteScene } = await import("../../../scripts/routeScene");
-            startRouteScene({ canvas, reducedMotion });
+            const stop = startRouteScene({ canvas, reducedMotion });
             requestAnimationFrame(() => (root.dataset.state = "ready"));
+            // A wall that cannot hold 20 fps makes scrolling worse: fade it out and keep the text.
+            if (!viewIsFinal()) {
+                const frames = await sampleFrames();
+                if (frameVerdict(frames) === "slow") {
+                    root.dataset.state = "unsupported";
+                    setTimeout(stop, 1500);
+                    toText();
+                }
+            }
         } catch (err) {
             console.error("[route] WebGL scene failed to start", err);
             root.dataset.state = "unsupported";

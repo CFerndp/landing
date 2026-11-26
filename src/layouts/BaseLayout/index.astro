@@ -1,18 +1,22 @@
 ---
 import "../../styles/global.css";
 import Particles from "../../components/organisms/Particles/index.astro";
+import { headScript } from "../../lib/viewHead";
 
 interface Props {
     title?: string;
     description?: string;
     /** Render the CSS particle backdrop. Pages with their own WebGL scene turn it off. */
     particles?: boolean;
+    /** Decide film / wall / text in the head (src/lib/view.ts), for pages with a WebGL backdrop. */
+    view?: boolean;
 }
 
 const {
     title = "Cristian Fernandez — Staff Engineer",
     description = "Staff Engineer, Tech Lead and Associate Professor based in Madrid, Spain.",
     particles = true,
+    view = false,
 } = Astro.props;
 ---
 
@@ -22,6 +26,7 @@ const {
         <meta charset="UTF-8" />
         <script is:inline>document.documentElement.classList.add("js");</script>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        {view && <script is:inline set:html={headScript({ page: "cv", cvPath: "/cv" })} />}
         <meta name="description" content={description} />
         <title>{title}</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

@@ -1,10 +1,11 @@
 ---
 /**
- * The page shell of The Route, shared by every language. Holds the language redirect,
- * metadata and the script that boots the scene over the RouteFilm DOM layer.
+ * The page shell of The Route, shared by every language. Holds the view choice and language
+ * redirect, metadata and the script that boots the scene over the RouteFilm DOM layer.
  */
 import RouteFilm from "../../pages/_partials/RouteFilm/index.astro";
 import { journeyCopy, type Locale } from "../../data/journeyCopy";
+import { headScript } from "../../lib/viewHead";
 
 interface Props {
     locale: Locale;
@@ -25,18 +26,8 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <script is:inline define:vars={{ esPath: paths.es, isEnglish: locale === "en" }}>
-            // Links to the old one-page home (/#experience…) now live on /cv.
-            if (/^#(about|experience|education|skills|contact)$/.test(location.hash)) location.replace("/cv" + location.hash);
-            // First visit with a Spanish browser goes to the Spanish film, unless a language was chosen by hand.
-            else if (isEnglish) {
-                try {
-                    var chosen = localStorage.getItem("route:lang");
-                    var first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
-                    if (!chosen && /^es\b/i.test(first)) location.replace(esPath + location.hash);
-                } catch (e) {}
-            }
-        </script>
+        <!-- Picks film, climbing wall or plain text before anything paints (src/lib/view.ts). -->
+        <script is:inline set:html={headScript({ page: "film", cvPath: "/cv", esPath: paths.es, isEnglish: locale === "en" })} />
         {noindex && <meta name="robots" content="noindex, nofollow" />}
         <title>{t.pageTitle}</title>
         <meta name="description" content={t.description} />
@@ -58,6 +49,8 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             import { mountFilm } from "../../scripts/journey/film";
             import { soundWasOn } from "../../scripts/journey/audio";
             import type { RouteScene } from "../../scripts/journey/scene";
+            import { frameVerdict, gpuVerdict, type View } from "../../lib/view";
+            import { probeGPU, rememberDowngrade, sampleFrames, viewIsFinal } from "../../scripts/viewProbe";
 
             const root = document.querySelector("[data-film]") as HTMLElement;
             const canvas = root.querySelector("[data-film-canvas]") as HTMLCanvasElement;
@@ -99,6 +92,13 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                     .catch((error: unknown) => console.error("[route] WebMCP registration failed", error));
             }
 
+            /** Automatic choices only: sends the visitor to the lighter /cv and remembers it for next time. */
+            function downgrade(view: View): void {
+                if (viewIsFinal()) return;
+                rememberDowngrade(view);
+                location.replace("/cv");
+            }
+
             let generation = 0;
 
             function boot(target: HTMLCanvasElement, useWebGL: boolean): void {
@@ -116,7 +116,7 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                                 console.warn("[route] GPU device lost, restarting on WebGL2:", reason);
                                 sessionStorage.setItem(WEBGPU_FAILED_KEY, "1");
                                 scene = null;
-                                if (useWebGL) return;
+                                if (useWebGL) return downgrade("text");
                                 const fresh = target.cloneNode(false) as HTMLCanvasElement;
                                 target.replaceWith(fresh);
                                 boot(fresh, true);
@@ -136,12 +136,18 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                         (window as unknown as { routeLab?: object }).routeLab = started.debug;
                         document.documentElement.classList.add("scene-ready");
                         film.attachAudio(started.audio);
+                        // Stage 3: a scene that cannot hold 20 fps after warming up hands over to the wall.
+                        if (!viewIsFinal())
+                            void sampleFrames().then((frames) => {
+                                if (frameVerdict(frames) === "slow") downgrade("wall");
+                            });
                         // Sound that was on before a language switch carries on. If the browser still wants a
                         // gesture, the context waits and the first click or key resumes it.
                         if (wantsAudio || soundWasOn()) void started.startAudio();
                     })
                     .catch((error: unknown) => {
                         console.error("[route] startup failed", error);
+                        downgrade("text");
                     });
             }
 
@@ -157,7 +163,17 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
 
             // Boot after first paint so the text layer never waits on the engine.
             // `?noscene=1` keeps the scene from loading, to check the page as it looks before (or without) 3D.
-            if (params.get("noscene") !== "1") requestAnimationFrame(() => setTimeout(() => boot(canvas, forceWebGL), 0));
+            // Stage 2 runs first: a GPU the film cannot use never downloads three.js.
+            if (params.get("noscene") !== "1")
+                requestAnimationFrame(() =>
+                    setTimeout(() => {
+                        if (!viewIsFinal()) {
+                            const verdict = gpuVerdict(probeGPU());
+                            if (verdict !== "film") return downgrade(verdict);
+                        }
+                        boot(canvas, forceWebGL);
+                    }, 0),
+                );
         </script>
 
         <style is:global>

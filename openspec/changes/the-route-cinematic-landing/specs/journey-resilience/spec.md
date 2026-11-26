@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keeps the home-page film usable and respectful of the visitor's device and preferences: fast first paint, graceful fallback without 3D, adaptive quality, reduced motion and no wasted work in background tabs.
+Keeps the home-page film usable and respectful of the visitor's device and preferences: fast first paint, a lighter version for devices that cannot run it, reduced motion and no wasted work in background tabs.
 
 ## ADDED Requirements
 
@@ -15,14 +15,34 @@ The home page SHALL render its text layer without waiting for the 3D engine: the
 - **WHEN** the 3D engine has not finished loading
 - **THEN** the visitor sees the name, role, the start control and a glowing camp element, never a blank or solid-colour screen
 
-### Requirement: Fallback without 3D support
+### Requirement: Three versions chosen by the device
 
-When the browser cannot run the 3D scene, or it fails to start, the film SHALL still work as an illustrated 2D version with the same chapters, captions and controls.
+The site SHALL give each visitor one of three versions, chosen from the device's resources without delaying first paint: the film on `/`, `/cv` with the climbing-wall backdrop, or `/cv` as plain text. The choice SHALL take at most one redirect, SHALL never download three.js for the plain-text version nor the film for the wall, and SHALL be remembered for later visits for a limited time.
 
-#### Scenario: No WebGL
+#### Scenario: Capable device
 
-- **WHEN** a visitor's browser supports neither WebGPU nor WebGL2
-- **THEN** the chapters play over a flat topographic map illustration, and every control and caption works
+- **WHEN** a visitor with a usable GPU and no low-resource signals opens `/`
+- **THEN** the film plays, with no redirect
+
+#### Scenario: Modest device
+
+- **WHEN** the browser reports a 3G connection, under 4 GB of memory or fewer than 4 CPU cores
+- **THEN** the visitor lands on `/cv` with the climbing wall, in a single redirect, before the film is downloaded
+
+#### Scenario: Constrained device
+
+- **WHEN** the browser asks to save data, reports a 2G connection or under 2 GB of memory, has no WebGL, or only renders in software
+- **THEN** the visitor lands on `/cv` as plain text and no three.js file is requested
+
+#### Scenario: Missing signals
+
+- **WHEN** the browser does not expose memory, cores or connection type
+- **THEN** that signal is ignored, never treated as low
+
+#### Scenario: The film is too slow
+
+- **WHEN** the running film's median frame time after warming up is over 50 ms (under 20 fps)
+- **THEN** the visitor is moved to the wall version, and the next visits start there
 
 #### Scenario: GPU device lost
 
@@ -31,17 +51,18 @@ When the browser cannot run the 3D scene, or it fails to start, the film SHALL s
 
 #### Scenario: Startup error
 
-- **WHEN** the 3D scene throws during startup
-- **THEN** the page switches to the 2D version without a visible error and logs the failure to the console
+- **WHEN** the 3D scene fails to start on both WebGPU and WebGL2
+- **THEN** the visitor is moved to the plain-text version without a visible error, and the failure is logged to the console
 
-### Requirement: Adaptive quality
+#### Scenario: A choice by hand
 
-The film SHALL measure frame rate while running and SHALL lower its rendering quality when it stays below 30 frames per second.
+- **WHEN** the visitor follows "Watch The Route" or opens a URL with `?view=film`, `?view=wall` or `?view=text`
+- **THEN** that version is used and kept on later visits, whatever the device signals say, until `?view=auto`
 
-#### Scenario: Slow device
+#### Scenario: Crawlers
 
-- **WHEN** the frame rate stays below 30 fps for 3 seconds
-- **THEN** the scene switches to a lower quality tier and keeps running
+- **WHEN** a search engine or link-preview bot opens `/`
+- **THEN** it is never redirected and reads every chapter in the served HTML
 
 ### Requirement: Reduced motion
 
