@@ -66,8 +66,7 @@ export const LIGHT = {
 /** Builds the five shots on a given terrain (camera heights follow the ground). */
 export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
     const ground = (x: number, z: number) => terrain.heightAt(x, z);
-    const { camp, yelmo, sietePicos, penalara } = LANDMARKS;
-    const picos: Vec3 = [(sietePicos.from.x + sietePicos.to.x) / 2, 24, (sietePicos.from.z + sietePicos.to.z) / 2];
+    const { camp, yelmo, penalara } = LANDMARKS;
     const summitTop = ground(penalara.x, penalara.z);
 
     return {
@@ -101,8 +100,9 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             audio: { fire: 0.12, insects: 0.2, wind: 0.2, birds: 0.25 },
         },
         trail: {
-            position: [-6, ground(-6, 14) + 24, 14],
-            target: [picos[0], 10, picos[2]],
+            // From the south-east over the trail camps, El Yelmo on the left and the high sierra behind.
+            position: [30, 34, 58],
+            target: [-8, 3, 14],
             light: LIGHT.morning,
             rise: 1,
             contourGlow: 0,

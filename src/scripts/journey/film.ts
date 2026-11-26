@@ -31,6 +31,8 @@ const LANG_KEY = "route:lang";
 export interface FilmOptions {
     /** Plays the scene transition for a chapter change; resolves when it ends. */
     transition?: (change: ChapterChange) => Promise<void>;
+    /** A milestone panel opened for an entry. */
+    onEntry?: (id: string) => void;
     /** Skips the transition that is playing (the opening), jumping to its end. */
     onSkip?: () => void;
     /** Konami code typed (`true`), or Escape pressed while it was on (`false`). */
@@ -403,6 +405,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         points.replaceChildren(...[...article.querySelectorAll(".entry__points li")].map((li) => li.cloneNode(true)));
         points.hidden = points.children.length === 0;
         panel.showModal();
+        if (article.dataset.entry) options.onEntry?.(article.dataset.entry);
     }
     root.querySelectorAll<HTMLButtonElement>("[data-entry-open]").forEach((button) =>
         button.addEventListener("click", () => openEntry(button.closest("article") as HTMLElement)),

@@ -9,7 +9,9 @@ import { createCamp } from "./camp";
 import { createPost } from "./post";
 import { createSoundscape, type Soundscape } from "./audio";
 import { createShots, LIGHT, type Shot, type Vec3 } from "./shots";
-import { buildAurora, buildCairns, buildClimb, buildCloudSea, buildSummitFlag, buildForest, buildRiver, buildSummitRopes, buildTrailCamps, type Marker } from "./props";
+import { buildAurora, buildCairns, buildClimber, buildCloudSea, buildSummitFlag, buildForest, buildRiver, buildRoutePath, buildTrailCamps, type Marker } from "./props";
+import { buildRoute, CAIRN_SPOTS, REST_S, TRAIL_SPOTS, trailSunToS } from "./route";
+import { PALETTE } from "./palette";
 import { journey } from "../../data/journey";
 
 export type Tier = "high" | "medium" | "low";
@@ -65,6 +67,8 @@ export interface RouteScene {
     readonly nightMode: boolean;
     /** Jumps the playing transition to its end (skipping the opening). */
     skip(): void;
+    /** Valley: the climber walks to the cairn of an entry being read. */
+    focusEntry(id: string): void;
     /** Plays the transition for a chapter change and resolves when it ends. */
     transitionTo(change: ChapterChange): Promise<void>;
     dispose(): void;
@@ -124,8 +128,21 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     const shots = createShots(terrain);
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 2000);
 
+    // ── The route (design.md § 18) ───────────────────────────────────────────
+    const entriesOf = (id: ChapterId) => (journey.chapters.find((c) => c.id === id)?.entries ?? []).map((e) => e.item);
+    const valleyItems = entriesOf("valley");
+    const trailItems = entriesOf("trail");
+    const wallItems = entriesOf("wall");
+    const valleySpots = valleyItems.map((_, i) => CAIRN_SPOTS[i % CAIRN_SPOTS.length]);
+    const trailSpots = trailItems.map((_, i) => TRAIL_SPOTS[i % TRAIL_SPOTS.length]);
+    // The climber visits the cairns in year order.
+    const valleyVisits = valleyItems.map((e, i) => ({ id: e.id, year: startYear(e.date), spot: valleySpots[i] })).sort((a, b) => a.year - b.year);
+    const route = buildRoute(terrain, valleyVisits.map((v) => v.spot), trailSpots);
+    const cairnS = new Map(valleyVisits.map((v, i) => [v.id, route.stretches[0].stops[i + 1]]));
+    const campS = trailItems.map((_, i) => 1 + route.stretches[1].stops[i + 1]);
+
     // A clear corridor in front of El Yelmo's climbing face, so nothing hides the climber.
-    const wallDir = new THREE.Vector2(shots.wall.position[0] - LANDMARKS.yelmo.x, shots.wall.position[2] - LANDMARKS.yelmo.z).normalize();
+    const wallDir = new THREE.Vector2(...route.faceDir);
     const keepClear = (x: number, z: number) => {
         const dx = x - LANDMARKS.yelmo.x;
         const dz = z - LANDMARKS.yelmo.z;
@@ -144,39 +161,47 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     scene.add(forest.mesh);
     const river = buildRiver(terrain, uniforms.rise);
     scene.add(river.mesh);
-    const entriesOf = (id: ChapterId) => (journey.chapters.find((c) => c.id === id)?.entries ?? []).map((e) => e.item);
-    const cairns = buildCairns(terrain, entriesOf("valley").map((e) => e.id));
+    const cairns = buildCairns(terrain, valleyItems.map((e) => e.id), valleySpots);
     scene.add(cairns.mesh);
-    const trailEntries = entriesOf("trail");
-    const trailCamps = buildTrailCamps(terrain, trailEntries.map((e) => e.id));
+    const trailCamps = buildTrailCamps(terrain, trailItems.map((e) => e.id), trailSpots);
     scene.add(trailCamps.mesh);
-    const trailYears = trailEntries.map((e) => startYear(e.date));
-    const climb = buildClimb(terrain, v3(shots.wall.position));
-    climb.group.visible = false;
-    scene.add(climb.group);
+    const trailYears = trailItems.map((e) => startYear(e.date));
+    const path = buildRoutePath(route.polyline, uniforms.rise);
+    scene.add(path.group);
+    // Ongoing work travels with the climber from its start: freelance in cyan, teaching in gold.
+    const ongoingIds = journey.ongoing.map((e) => e.item.id);
+    const climber = buildClimber(ongoingIds.map((_, i) => (i === 0 ? PALETTE.headlampCyan : PALETTE.dawnGold)));
+    scene.add(climber.group);
+    const joinS = ongoingIds.map((id) => {
+        const t = trailItems.findIndex((e) => e.id === id);
+        if (t >= 0) return campS[t];
+        const w = wallItems.findIndex((e) => e.id === id);
+        return w >= 0 ? REST_S.wall + w / wallItems.length : REST_S.summit;
+    });
+    let routeS = 0;
+    const ballAt = (s: number, out: THREE.Vector3) => {
+        const [x, y, z] = route.pointAt(s);
+        return out.set(x, y * view.rise, z);
+    };
     // The wall camera rides with the climber: always framed, a little below centre.
-    const wallOut = new THREE.Vector3(shots.wall.position[0] - LANDMARKS.yelmo.x, 0, shots.wall.position[2] - LANDMARKS.yelmo.z).normalize();
+    const wallOut = new THREE.Vector3(route.faceDir[0], 0, route.faceDir[1]);
     const climbCamera = (at: THREE.Vector3, position: THREE.Vector3, target: THREE.Vector3) => {
         // Out from the face and a little above, looking down onto the climber: nothing in between.
         position.copy(at).addScaledVector(wallOut, 10).add(new THREE.Vector3(0, 6, 0));
         target.copy(at).add(new THREE.Vector3(0, 1.2, 0));
     };
     {
-        const start = climb.setProgress(0).clone();
+        const [sx, sy, sz] = route.pointAt(REST_S.wall);
+        const start = new THREE.Vector3(sx, sy, sz);
         const p = new THREE.Vector3();
         const t = new THREE.Vector3();
         climbCamera(start, p, t);
         shots.wall.position = [p.x, p.y, p.z];
         shots.wall.target = [t.x, t.y, t.z];
     }
-    let climbProgress = 0;
     const summitTop = terrain.heightAt(LANDMARKS.penalara.x, LANDMARKS.penalara.z);
     const cloudSea = buildCloudSea(summitTop * 0.55);
     scene.add(cloudSea.mesh);
-    const summitTarget = v3(shots.summit.target);
-    const ropes = buildSummitRopes(terrain, new THREE.Vector2(summitTarget.x, summitTarget.z));
-    ropes.visible = false;
-    scene.add(ropes);
     const aurora = buildAurora();
     scene.add(aurora.group);
     let auroraTarget = 0;
@@ -214,13 +239,14 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     const firstTrailYear = journey.chapters.find((c) => c.id === "trail")?.altimeter.year ?? 2018;
     const lastTrailYear = journey.chapters.find((c) => c.id === "trail")?.altimeter.to?.year ?? 2023;
     const trailYear = (p: number) => firstTrailYear + (lastTrailYear - firstTrailYear) * p;
-    function lightCamps(p: number) {
-        const year = trailYear(p);
-        // A camp fades in over the half year before its start, so dragging reads as dawn at each stop.
-        campLit = trailYears.map((y) => THREE.MathUtils.clamp((year - y + 0.5) / 0.5, 0, 1));
+    const sunToS = trailSunToS(route, trailYears, firstTrailYear, lastTrailYear);
+    /** A camp lights up as the climber reaches it. */
+    function lightCamps(s: number) {
+        campLit = campS.map((c) => THREE.MathUtils.clamp((s - c + 0.03) / 0.03, 0, 1));
         trailCamps.setLit(campLit);
     }
     lightCamps(0);
+    const ball = new THREE.Vector3();
     // Pointer or device tilt, eased towards the latest input so the sway stays smooth.
     const lookInput = new THREE.Vector2();
     const lookNow = new THREE.Vector2();
@@ -254,6 +280,13 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         forest.setRise(view.rise);
         cairns.setRise(view.rise);
         trailCamps.setRise(view.rise);
+        ballAt(routeS, ball);
+        climber.update(ball.x, ball.y, ball.z, performance.now() / 1000);
+        // Dark beside the tent until the headlamp comes on.
+        climber.setGlow(current === "camp" ? view.headlamp : 1);
+        climber.setCompanions(joinS.map((j) => routeS >= j - 0.002));
+        path.setTravelled(route.indexAt(routeS));
+        lightCamps(routeS);
         camp.setGround(campGround * view.rise);
         // Konami night mode: blend whatever the shot's light is towards night, with the aurora on top.
         auroraNow += (auroraTarget - auroraNow) * 0.04;
@@ -321,22 +354,29 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         return new THREE.QuadraticBezierCurve3(from.clone(), mid, to.clone());
     }
 
-    function genericTransition(to: Shot): Promise<void> {
+    function genericTransition(to: Shot, sTo: number): Promise<void> {
         const start: ViewState = { ...view, position: view.position.clone(), target: view.target.clone() };
-        const path = cranePath(start.position, v3(to.position));
+        const crane = cranePath(start.position, v3(to.position));
         const targetFrom = start.target.clone();
         const targetTo = v3(to.target);
-        return run(TRANSITION_SECONDS, (t) => {
-            const k = ease(t / TRANSITION_SECONDS);
-            path.getPoint(k, view.position);
-            view.target.lerpVectors(targetFrom, targetTo, k);
+        const sFrom = routeS;
+        // Longer stretches take a little longer, so the climber never races.
+        const seconds = Math.min(4.6, TRANSITION_SECONDS + Math.abs(sTo - sFrom) * 0.7);
+        const follow = new THREE.Vector3();
+        return run(seconds, (t) => {
+            const k = ease(t / seconds);
+            routeS = sFrom + (sTo - sFrom) * k;
+            crane.getPoint(k, view.position);
+            // The camera leans towards the climber mid-move, so it stays in frame.
+            view.target.lerpVectors(targetFrom, targetTo, k).lerp(ballAt(routeS, follow), 0.45 * Math.sin(Math.PI * k));
             view.light = mixLight(start.light, to.light, k);
             view.rise = start.rise + (to.rise - start.rise) * k;
             view.contourGlow = start.contourGlow + (to.contourGlow - start.contourGlow) * k;
             view.contourInk = start.contourInk + (to.contourInk - start.contourInk) * k;
             view.headlamp = start.headlamp + (to.headlamp - start.headlamp) * k;
             view.look = start.look + (to.look - start.look) * k;
-            view.clouds = start.clouds + (to.clouds - start.clouds) * k;
+            // Clouds close in only at the end, so the climber stays visible along the ridge.
+            view.clouds = start.clouds + (to.clouds - start.clouds) * (to.clouds > start.clouds ? k * k * k : k);
         });
     }
 
@@ -361,6 +401,8 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         const T_RISE = 4;
         return run(OPENING_SECONDS, (t) => {
             const lamp = phase(t, 0, 0.8);
+            // The climber sets off once the massif has risen.
+            routeS = REST_S.valley * phase(t, T_RISE, OPENING_SECONDS);
             const rise = phase(t, T_SWEEP, T_RISE) * 0.999 + 0.001;
             const land = phase(t, T_RISE, OPENING_SECONDS);
             const u = t < T_SWEEP ? phase(t, 0, T_SWEEP) / 3 : t < T_RISE ? 1 / 3 + phase(t, T_SWEEP, T_RISE) / 3 : 2 / 3 + land / 3;
@@ -377,11 +419,12 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         });
     }
 
-    async function fadeCut(to: Shot): Promise<void> {
+    async function fadeCut(to: Shot, sTo: number): Promise<void> {
         canvas.style.transition = `opacity ${FADE_MS}ms ease`;
         canvas.style.opacity = "0";
         await new Promise((r) => setTimeout(r, FADE_MS));
         writeShot(to);
+        routeS = sTo;
         canvas.style.opacity = "1";
         await new Promise((r) => setTimeout(r, FADE_MS));
     }
@@ -462,22 +505,31 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
             return auroraTarget === 1;
         },
         setClimbProgress(progress) {
-            climbProgress = THREE.MathUtils.clamp(progress, 0, 1);
-            const at = climb.setProgress(climbProgress);
-            if (current === "wall" && !step) climbCamera(at, view.position, view.target);
+            if (current !== "wall" || step) return;
+            routeS = REST_S.wall + THREE.MathUtils.clamp(progress, 0, 1);
+            climbCamera(ballAt(routeS, new THREE.Vector3()), view.position, view.target);
         },
         setTrailProgress(progress) {
             trailProgress = THREE.MathUtils.clamp(progress, 0, 1);
-            lightCamps(trailProgress);
-            if (current === "trail" && !step) view.light = mixLight(shots.trail.light, LIGHT.noon, trailProgress);
+            if (current === "trail" && !step) {
+                routeS = sunToS(trailProgress);
+                view.light = mixLight(shots.trail.light, LIGHT.noon, trailProgress);
+            }
             return trailYear(trailProgress);
+        },
+        focusEntry(id) {
+            // In the valley, the climber walks to the cairn of the entry being read.
+            const target = cairnS.get(id);
+            if (current !== "valley" || step || target === undefined) return;
+            const from = routeS;
+            void run(1.2, (t) => {
+                routeS = from + (target - from) * ease(t / 1.2);
+            });
         },
         setShot(id, overrides = {}) {
             stepEnd?.();
             current = id;
-            climb.group.visible = id === "wall";
-            ropes.visible = id === "summit";
-            climb.setProgress(0);
+            routeS = REST_S[id];
             writeShot({ ...shots[id], ...overrides });
         },
         transitionTo(change) {
@@ -488,19 +540,11 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
                 audio.setMix(to.audio, 2);
                 audio.setMusic(to.music, change.from === "camp" && change.to === "valley" ? OPENING_SECONDS : 2);
             }
-            climb.group.visible = change.to === "wall";
-            ropes.visible = change.to === "summit";
-            if (change.to === "wall") {
-                climbProgress = 0;
-                climb.setProgress(0);
-            }
-            if (change.to === "trail") {
-                trailProgress = 0;
-                lightCamps(0);
-            }
-            if (reducedMotion()) return fadeCut(to);
+            if (change.to === "trail") trailProgress = 0;
+            const sTo = REST_S[change.to];
+            if (reducedMotion()) return fadeCut(to, sTo);
             if (from === "camp" && change.to === "valley") return openingTransition();
-            return genericTransition(to);
+            return genericTransition(to, sTo);
         },
         dispose() {
             renderer.setAnimationLoop(null);
@@ -511,7 +555,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         },
         debug: {},
     };
-    routeScene.debug = { scene: routeScene, river, forest, view, shots, atmosphere, camera, renderer, uniforms, writeShot, applyView };
+    routeScene.debug = { scene: routeScene, route, climber, getS: () => routeS, river, forest, view, shots, atmosphere, camera, renderer, uniforms, writeShot, applyView };
     return routeScene;
 }
 

@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { convertToTexture, int, distance, float, pass, screenUV, smoothstep, uniform, vec2, vec4 } from "three/tsl";
+import { convertToTexture, int, distance, float, pass, screenUV, smoothstep, uniform, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { film } from "three/addons/tsl/display/FilmNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";

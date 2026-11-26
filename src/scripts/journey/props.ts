@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
-import { attribute, color, float, mix, mx_fractal_noise_float, mx_noise_float, normalWorld, positionLocal, positionWorld, sin, smoothstep, time, uniform, uv, vec2, vec3 } from "three/tsl";
+import { attribute, color, float, mix, mx_fractal_noise_float, mx_noise_float, normalWorld, positionLocal, positionWorld, sin, smoothstep, time, uniform, uv, vec2, vec3, fract } from "three/tsl";
 import { LANDMARKS, rng, smoothstep as smooth, type Terrain } from "./terrain";
+import type { P3 } from "./route";
 import { PALETTE } from "./palette";
 
 /**
@@ -132,8 +133,7 @@ export interface Marker {
 }
 
 /** Cairns for the valley entries: a short stack of stones, each beside the river or the meadow. */
-export function buildCairns(terrain: Terrain, ids: string[]) {
-    const spots: [number, number][] = [[-3, 30], [-11, 36], [9, 30], [-17, 26], [3, 38], [-6, 24]];
+export function buildCairns(terrain: Terrain, ids: string[], spots: [number, number][]) {
     const random = rng(terrain.seed + 77);
     const stones: { x: number; y: number; z: number; s: number; r: number }[] = [];
     const markers: Marker[] = [];
@@ -162,17 +162,17 @@ export function buildCairns(terrain: Terrain, ids: string[]) {
 }
 
 /** Trail camps: one small tent per entry along the way up, lit when the sun reaches its year. */
-export function buildTrailCamps(terrain: Terrain, ids: string[]) {
-    const route = new THREE.CatmullRomCurve3(
-        [[20, -5], [15, -10], [17, -15], [24, -18], [32, -22], [42, -24]].map(([x, z]) => new THREE.Vector3(x, terrain.heightAt(x, z), z)),
-    );
+export function buildTrailCamps(terrain: Terrain, ids: string[], spots: [number, number][]) {
     const markers: Marker[] = [];
     const items: { x: number; y: number; z: number; s: number; r: number }[] = [];
     ids.forEach((id, i) => {
-        const p = route.getPointAt((i + 0.5) / ids.length);
-        const y = terrain.heightAt(p.x, p.z);
-        items.push({ x: p.x, y: y + 0.45, z: p.z, s: 0.9, r: i * 1.3 });
-        markers.push({ id, position: new THREE.Vector3(p.x, y + 2.2, p.z) });
+        // The tent stands just beside the route, so the climber passes right by it.
+        const [sx, sz] = spots[i % spots.length];
+        const x = sx + 1.4;
+        const z = sz + 0.8;
+        const y = terrain.heightAt(x, z);
+        items.push({ x, y: y + 0.45, z, s: 0.9, r: i * 1.3 });
+        markers.push({ id, position: new THREE.Vector3(x, y + 2.2, z) });
     });
     const geometry = new THREE.ConeGeometry(0.8, 1, 3, 1);
     const lit = new THREE.InstancedBufferAttribute(new Float32Array(ids.length), 1);
@@ -196,55 +196,95 @@ export function buildTrailCamps(terrain: Terrain, ids: string[]) {
     };
 }
 
-// ── Wall climber ─────────────────────────────────────────────────────────────
+// ── The route and the climber ───────────────────────────────────────────────
 
-/** A climbing line up the face of El Yelmo that looks at `from`, with a glowing climber and its rope. */
-export function buildClimb(terrain: Terrain, from: THREE.Vector3) {
-    const { x: cx, z: cz, radius } = LANDMARKS.yelmo;
-    const dir = new THREE.Vector2(from.x - cx, from.z - cz).normalize();
-    const top = terrain.heightAt(cx, cz) - 0.5;
-    const points: THREE.Vector3[] = [];
-    const steps = 48;
-    for (let i = 0; i <= steps; i++) {
-        // Start above the boulders at the foot, so the climber is never hidden among them.
-        const target = 3.5 + (top - 3.5) * (i / steps);
-        // Walk in from outside the dome until the ground reaches the wanted height, then sit just off the rock.
-        let r = radius * 1.4;
-        while (r > 0 && terrain.heightAt(cx + dir.x * r, cz + dir.y * r) < target) r -= 0.05;
-        const wobble = Math.sin(i * 0.7) * 0.6;
-        // Stand a little off the rock at the height found: on a near-vertical face the ground
-        // just outside is much lower, so it must not set the climber's height.
-        const px = cx + dir.x * (r + 0.9) - dir.y * wobble;
-        const pz = cz + dir.y * (r + 0.9) + dir.x * wobble;
-        points.push(new THREE.Vector3(px, target + 0.3, pz));
-    }
-    const path = new THREE.CatmullRomCurve3(points);
+/**
+ * The whole route as a faint line on the map, plus a bright tube that grows behind the climber.
+ * Both follow the terrain's `rise`, so the route lies flat on the map at night.
+ */
+export function buildRoutePath(polyline: P3[], rise: FloatUniform) {
+    const curve = new THREE.CatmullRomCurve3(polyline.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    const segments = polyline.length - 1;
+    const flatten = (material: THREE.MeshBasicNodeMaterial) => {
+        material.positionNode = vec3(positionLocal.x, positionLocal.y.mul(rise), positionLocal.z);
+        return material;
+    };
 
-    const climberMaterial = new THREE.MeshBasicNodeMaterial();
-    climberMaterial.colorNode = color(PALETTE.routePink).mul(3);
-    const climber = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 10), climberMaterial);
-    const light = new THREE.PointLight(PALETTE.routePink, 6, 12, 1.4);
-    climber.add(light);
+    const aheadMaterial = flatten(new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }));
+    // Dashes moving slowly forward: the way ahead, still to walk.
+    const along = uv().x.mul(segments / 3);
+    aheadMaterial.colorNode = color(PALETTE.headlampCyan);
+    aheadMaterial.opacityNode = smoothstep(0.2, 0.5, fract(along.sub(time.mul(0.4)))).mul(0.75);
+    const ahead = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, 0.07, 5, false), aheadMaterial);
+    ahead.renderOrder = 2;
 
-    const ropePoints = path.getSpacedPoints(160);
-    const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ropePoints), new THREE.LineBasicNodeMaterial({ color: PALETTE.routePink }));
-    rope.geometry.setDrawRange(0, 0);
+    const doneMaterial = flatten(new THREE.MeshBasicNodeMaterial({ fog: false }));
+    doneMaterial.colorNode = color(PALETTE.routePink).mul(2);
+    const doneGeometry = new THREE.TubeGeometry(curve, segments, 0.1, 6, false);
+    const done = new THREE.Mesh(doneGeometry, doneMaterial);
+    done.renderOrder = 3;
+    const perSegment = 6 * 6; // radial segments × 6 indices
+    doneGeometry.setDrawRange(0, 0);
+
     const group = new THREE.Group();
-    group.add(climber, rope);
-
+    group.add(ahead, done);
     return {
         group,
-        /** 0 = at the foot of the wall, 1 = on top. Returns the climber's position. */
-        setProgress(p: number) {
-            const t = THREE.MathUtils.clamp(p, 0, 1);
-            path.getPointAt(t, climber.position);
-            rope.geometry.setDrawRange(0, Math.max(2, Math.round(t * ropePoints.length)));
-            return climber.position;
+        /** Shows the travelled part up to polyline index `index`. */
+        setTravelled(index: number) {
+            doneGeometry.setDrawRange(0, Math.max(0, Math.min(segments, index)) * perSegment);
         },
     };
 }
 
-// ── Summit: sea of clouds and the two ropes ─────────────────────────────────
+/** The climber: a glowing pink light, with small companion lights for the work that travels along. */
+export function buildClimber(companionColors: string[]) {
+    const glow = uniform(1);
+    const material = new THREE.MeshBasicNodeMaterial({ fog: false });
+    // Unlit it is a faint ember by the tent, not a dark ball.
+    material.colorNode = mix(color(PALETTE.routePink).mul(0.35), color(PALETTE.routePink).mul(3), glow);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 10), material);
+    const light = new THREE.PointLight(PALETTE.routePink, 6, 12, 1.4);
+    ball.add(light);
+
+    const companions = companionColors.map((tint, i) => {
+        const m = new THREE.MeshBasicNodeMaterial({ fog: false });
+        m.colorNode = color(tint).mul(2.6);
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), m);
+        mesh.scale.setScalar(1e-4);
+        mesh.add(new THREE.PointLight(tint, 1.5, 5, 1.6));
+        return { mesh, phase: (i / Math.max(1, companionColors.length)) * Math.PI * 2, shown: 0, target: 0 };
+    });
+
+    const group = new THREE.Group();
+    group.add(ball, ...companions.map((c) => c.mesh));
+    return {
+        group,
+        ball,
+        /** 0 = dark (before the headlamp), 1 = glowing. */
+        setGlow(v: number) {
+            glow.value = v;
+            light.intensity = 6 * v;
+        },
+        /** Which companions travel along now (they fade in and out). */
+        setCompanions(on: boolean[]) {
+            on.forEach((v, i) => (companions[i].target = v ? 1 : 0));
+        },
+        /** Places the climber; companions orbit it. Call every frame. */
+        update(x: number, y: number, z: number, time: number) {
+            ball.position.set(x, y, z);
+            companions.forEach((c) => {
+                c.shown += (c.target - c.shown) * 0.08;
+                const a = time * 1.3 + c.phase;
+                c.mesh.position.set(x + Math.cos(a) * 0.95, y + 0.25 + Math.sin(time * 2 + c.phase) * 0.15, z + Math.sin(a) * 0.95);
+                c.mesh.scale.setScalar(Math.max(1e-4, c.shown));
+                c.mesh.visible = c.shown > 0.01;
+            });
+        },
+    };
+}
+
+// ── Summit: sea of clouds ─────────────────────────────────
 
 /** A sea of clouds below the summit, lit pink and gold by the sunrise. `amount` fades it in. */
 export function buildCloudSea(height: number) {
@@ -262,29 +302,6 @@ export function buildCloudSea(height: number) {
     mesh.position.y = height;
     mesh.renderOrder = 1;
     return { mesh, amount };
-}
-
-/** The main route (cyan) and the parallel path of ongoing work (pink) climbing the last ridge side by side. */
-export function buildSummitRopes(terrain: Terrain, toward: THREE.Vector2) {
-    const { x: sx, z: sz } = LANDMARKS.penalara;
-    const dir = toward.clone().sub(new THREE.Vector2(sx, sz)).normalize();
-    const side = new THREE.Vector2(-dir.y, dir.x);
-    const make = (offset: number, tint: string) => {
-        const pts: THREE.Vector3[] = [];
-        for (let i = 0; i <= 30; i++) {
-            const d = 40 * (1 - i / 30);
-            const wobble = Math.sin(i * 0.5 + offset) * 1.2;
-            const x = sx + dir.x * d + side.x * (offset + wobble * (d / 40));
-            const z = sz + dir.y * d + side.y * (offset + wobble * (d / 40));
-            pts.push(new THREE.Vector3(x, terrain.heightAt(x, z) + 0.35, z));
-        }
-        const material = new THREE.MeshBasicNodeMaterial({ fog: false });
-        material.colorNode = color(tint).mul(2.2);
-        return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.16, 6, false), material);
-    };
-    const group = new THREE.Group();
-    group.add(make(-1.4, PALETTE.headlampCyan), make(1.4, PALETTE.routePink));
-    return group;
 }
 
 // ── Konami night: aurora ─────────────────────────────────────────────────────

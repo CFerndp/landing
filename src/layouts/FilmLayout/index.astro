@@ -85,6 +85,7 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                 onClimb: (progress) => scene?.setClimbProgress(progress),
                 onNightMode: (on) => scene?.setNightMode(on),
                 onSkip: () => scene?.skip(),
+                onEntry: (id) => scene?.focusEntry(id),
                 onFirstGesture: () => {
                     // Sound starts with the first deliberate action, so deep links (/#wall) are not silent.
                     if (scene) void scene.startAudio();

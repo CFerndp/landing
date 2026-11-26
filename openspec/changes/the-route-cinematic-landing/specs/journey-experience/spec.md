@@ -130,3 +130,31 @@ Each visitor-steered moment SHALL reveal entry content as it progresses: lightin
 
 - **WHEN** dragging the sun reaches the start year of an entry
 - **THEN** its camp lights up and its headline appears next to it
+
+### Requirement: The climber carries the journey
+
+A glowing climber SHALL travel one continuous route from the tent to the summit flag across all chapters: through the valley cairns, past the trail camps, up El Yelmo and along the ridge to the top. The whole route SHALL be drawn on the terrain from the start, and the part already travelled SHALL be highlighted. Between chapters the climber SHALL travel its stretch while the camera follows; inside the trail and wall chapters the visitor's interaction SHALL move it.
+
+#### Scenario: Travel between chapters
+
+- **WHEN** the visitor moves from the wall chapter to the summit chapter
+- **THEN** the climber travels from the top of the wall along the ridge to the summit flag, and the travelled route behind it is highlighted
+
+#### Scenario: Going back
+
+- **WHEN** the visitor goes back a chapter
+- **THEN** the climber returns along the route to that chapter's position
+
+### Requirement: Ongoing work travels along
+
+Each ongoing entry (freelance work, teaching) SHALL appear as a smaller companion light that joins the climber when the route reaches its start year and travels with it to the summit.
+
+#### Scenario: Freelance joins on the trail
+
+- **WHEN** dragging the sun on the trail passes 2019
+- **THEN** a companion light joins the climber and stays with it for the rest of the route
+
+#### Scenario: Teaching joins on the wall
+
+- **WHEN** the climb passes the teaching entry's pitch
+- **THEN** a second companion light joins, and both reach the summit with the climber

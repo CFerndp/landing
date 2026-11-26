@@ -64,6 +64,7 @@
     - the summit flag carries a "Staff Engineer · GoodHabitz" marker;
     - "Read as text" and the other top-bar actions are prominent buttons.
     Verify: Spanish panels show no English, screenshots of trail, wall and summit, music RMS above 0 per chapter.
+- [x] 4.16 One route and one climber (design § 18): `route.ts` with the five stretches, a faint full-route line and a travelled tube, the climber and its companions, chapter transitions that travel `s`, the sun and climb driving `s`, a camera that follows during travel, and the trail moved north-east of El Yelmo. Verify: unit tests for the route (continuity, rest positions, companions joining at their years) and screenshots of each chapter with the path visible.
 
 ## 5. Resilience
 

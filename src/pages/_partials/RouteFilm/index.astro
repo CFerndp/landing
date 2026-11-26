@@ -59,7 +59,7 @@ const runtimeCopy = {
 <div class="film" data-film data-locale={locale}>
     <canvas class="film__canvas" data-film-canvas aria-hidden="true"></canvas>
     <div class="film__glow" aria-hidden="true"></div>
-    <script type="application/json" data-film-copy set:html={JSON.stringify(runtimeCopy)} />
+    <script is:inline type="application/json" data-film-copy set:html={JSON.stringify(runtimeCopy)} />
 
     <header class="film__bar film__bar--top">
         <a class="film__brand" href={home}>{profile.name}</a>

@@ -278,6 +278,26 @@ Chapter changes ramp the music bus and glide to the new chord. Nature layers dro
 - **Interaction clarity:** the trail's year timeline is a large, centred control with year marks that pulses until it is first moved. The wall camera follows the climber from out and above the face, through a corridor kept clear of boulders and trees.
 - **Less-interactive path:** "Read as text" is the primary button in the top bar, next to the prompt "Prefer plain text?"
 
+### 18. One route, one climber
+
+The camera no longer cuts between unrelated shots. A pink climber light travels one route, `route.ts`, built from five stretches in order:
+1. **valley:** from the tent through the cairns in year order;
+2. **trail:** past the six camps, which now rise north-east of El Yelmo;
+3. **approach:** to the foot of the face;
+4. **wall:** up the face;
+5. **ridge:** north to the flag on Peñalara.
+
+The route is drawn as a faint line over the map from the first frame, which is the "route on the map" of the original concept. A pink tube grows behind the climber.
+
+**Position along the route:** the position is `s` in 0..5. Each chapter has a rest position: camp 0, valley 1, trail 1 (start), wall 3 (foot), summit 5.
+- Transitions animate `s` from where the climber is to the next chapter's rest position.
+- On the trail, the sun maps to `s` 1..2 and lights each camp as the climber passes it.
+- On the wall, the climb maps to `s` 3..4.
+
+**Camera:** during travel it blends towards the climber so the climber stays in frame. On the wall it rides with the climber.
+
+**Companions:** ongoing entries (freelance from 2019, teaching from 2025) join the climber as small orbiting lights at their camp or pitch, and stay to the summit.
+
 ### Phase 4 measurements (2026-11-26)
 
 WebGL2 on the Intel iGPU, high tier, static shot per chapter, 2.5 s each, same session:
