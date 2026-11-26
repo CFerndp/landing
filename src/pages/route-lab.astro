@@ -1,5 +1,6 @@
 ---
 // Unlisted spike page for The Route. Not linked, not indexed.
+import RouteFilm from "./_partials/RouteFilm/index.astro";
 ---
 
 <!doctype html>
@@ -8,72 +9,58 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>Route lab</title>
+        <title>Night camp — Cristian Fernandez</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@400;600&display=swap"
+            rel="stylesheet"
+        />
     </head>
     <body>
-        <canvas id="route-lab-canvas" aria-hidden="true"></canvas>
-        <div class="lab-intro">
-            <p class="lab-intro__name">Cristian Fernandez</p>
-            <p class="lab-intro__role">Staff Engineer &amp; Tech Lead</p>
-            <p class="lab-intro__altimeter" aria-label="Altitude 1,050 metres, year 2011"><span>1,050 m</span><span>2011</span></p>
-            <button id="route-lab-start" class="lab-intro__start" type="button" disabled>Turn on headlamp</button>
-        </div>
-        <div class="lab-hud" aria-live="polite">
-            <p class="lab-hud__title">Route lab</p>
-            <p id="route-lab-status">Starting…</p>
-            <p id="route-lab-webmcp">WebMCP: checking…</p>
-            <button id="route-lab-mute" class="lab-hud__mute" type="button" aria-pressed="false">Sound on</button>
-        </div>
+        <RouteFilm />
+        <p class="lab-status" aria-hidden="true"><span id="route-lab-status">Starting…</span> · <span id="route-lab-webmcp">WebMCP: checking…</span></p>
 
         <script>
-            // Typeface candidates for the gate review (task 1.7): ?font=1|2|3.
-            const FONTS: Record<string, { href: string; display: string; text: string; mono: string; displayStretch?: string }> = {
-                "1": {
-                    href: "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Martian+Mono:wdth,wght@75..112,300..600&display=swap",
-                    display: "'Archivo', sans-serif",
-                    text: "'Archivo', sans-serif",
-                    mono: "'Martian Mono', monospace",
-                    displayStretch: "125%",
-                },
-                "2": {
-                    href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@400;600&display=swap",
-                    display: "'Bricolage Grotesque', sans-serif",
-                    text: "'Bricolage Grotesque', sans-serif",
-                    mono: "'JetBrains Mono', monospace",
-                },
-                "3": {
-                    href: "https://fonts.googleapis.com/css2?family=Overpass:wght@300..800&family=Overpass+Mono:wght@400;600&display=swap",
-                    display: "'Overpass', sans-serif",
-                    text: "'Overpass', sans-serif",
-                    mono: "'Overpass Mono', monospace",
-                },
-            };
-            const font = FONTS[new URLSearchParams(location.search).get("font") ?? ""];
-            if (font) {
-                const link = document.createElement("link");
-                link.rel = "stylesheet";
-                link.href = font.href;
-                document.head.appendChild(link);
-                const root = document.documentElement.style;
-                root.setProperty("--font-display", font.display);
-                root.setProperty("--font-text", font.text);
-                root.setProperty("--font-mono", font.mono);
-                root.setProperty("--display-stretch", font.displayStretch ?? "100%");
-            }
+            import { mountFilm } from "../scripts/journey/film";
 
-            const canvas = document.getElementById("route-lab-canvas") as HTMLCanvasElement;
+            const root = document.querySelector("[data-film]") as HTMLElement;
+            const canvas = root.querySelector("[data-film-canvas]") as HTMLCanvasElement;
             const status = document.getElementById("route-lab-status") as HTMLElement;
+            const webmcpStatus = document.getElementById("route-lab-webmcp") as HTMLElement;
             const params = new URLSearchParams(location.search);
-            // A WebGPU device lost earlier in this session means this machine should go straight to WebGL2.
+            const tierParam = params.get("tier");
+            const tier = tierParam === "medium" || tierParam === "low" ? tierParam : "high";
             const WEBGPU_FAILED_KEY = "route:webgpu-failed";
             const webgpuFailed = sessionStorage.getItem(WEBGPU_FAILED_KEY) === "1";
             const forceWebGL = params.get("gl") === "1" || (webgpuFailed && params.get("gl") !== "0");
-            const tierParam = params.get("tier");
-            const tier = tierParam === "medium" || tierParam === "low" ? tierParam : "high";
+            const chapterFade = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 1200);
+
+            type Lab = import("../scripts/journey/lab").Lab;
+            let lab: Lab | null = null;
+            let pendingStart: (() => void) | null = null;
+            let sceneDead = false;
+
+            const film = mountFilm(root, {
+                transition: () => new Promise((resolve) => setTimeout(resolve, chapterFade())),
+                onStart: () =>
+                    new Promise<void>((resolve) => {
+                        if (lab) void playOpening(lab).finally(resolve);
+                        else if (sceneDead) {
+                            resolve();
+                            void film.controller.run({ type: "next" });
+                        } else pendingStart = resolve;
+                    }),
+            });
+            void film.controller.start();
+
+            async function playOpening(current: Lab) {
+                await current.play();
+                if (film.controller.current === "camp") await film.controller.run({ type: "next" });
+            }
 
             // WebMCP probe (task 1.8): load the module only when the API exists.
-            const webmcpStatus = document.getElementById("route-lab-webmcp") as HTMLElement;
             if ("modelContext" in document) {
                 import("../scripts/journey/webmcpProbe")
                     .then(({ probeWebMCP }) => probeWebMCP())
@@ -86,8 +73,19 @@
                 webmcpStatus.textContent = "WebMCP: unsupported";
             }
 
-            // Boot after first paint so the text layer never waits on the engine.
             let generation = 0;
+
+            /** Without a scene the opening has nothing to show: go straight to the valley. */
+            function sceneFailed() {
+                sceneDead = true;
+                status.textContent = "3D failed to start";
+                if (pendingStart) {
+                    const resolve = pendingStart;
+                    pendingStart = null;
+                    resolve();
+                    void film.controller.run({ type: "next" });
+                }
+            }
 
             function boot(target: HTMLCanvasElement, useWebGL: boolean): void {
                 const current = ++generation;
@@ -102,7 +100,7 @@
                                 console.warn("[route-lab] GPU device lost, restarting on WebGL2:", reason);
                                 sessionStorage.setItem(WEBGPU_FAILED_KEY, "1");
                                 if (useWebGL) {
-                                    status.textContent = "3D failed to start";
+                                    sceneFailed();
                                     return;
                                 }
                                 const fresh = target.cloneNode(false) as HTMLCanvasElement;
@@ -111,136 +109,48 @@
                             },
                         }),
                     )
-                    .then((lab) => {
+                    .then((started) => {
                         // A fallback boot may already have replaced this one.
                         if (current !== generation) {
-                            lab.dispose();
+                            started.dispose();
                             return;
                         }
-                        (window as unknown as { routeLab?: object }).routeLab = lab.debug;
-                        status.textContent = `${lab.info.backend} · ${lab.info.renderer}`;
-                        const start = document.getElementById("route-lab-start") as HTMLButtonElement;
-                        start.disabled = false;
-                        const mute = document.getElementById("route-lab-mute") as HTMLButtonElement;
-                        const renderMute = () => {
-                            mute.setAttribute("aria-pressed", String(lab.audio.muted));
-                            mute.textContent = lab.audio.muted ? "Sound off" : "Sound on";
-                        };
-                        renderMute();
-                        mute.onclick = () => {
-                            lab.audio.setMuted(!lab.audio.muted);
-                            renderMute();
-                        };
-                        start.onclick = () => {
-                            start.onclick = null;
-                            document.body.classList.add("is-playing");
-                            void lab.play().then(() => document.body.classList.add("is-done"));
-                        };
+                        lab = started;
+                        (window as unknown as { routeLab?: object }).routeLab = started.debug;
+                        document.documentElement.classList.add("scene-ready");
+                        status.textContent = `${started.info.backend} · ${started.info.renderer}`;
+                        film.attachAudio(started.audio);
+                        if (pendingStart) {
+                            const resolve = pendingStart;
+                            pendingStart = null;
+                            void playOpening(started).finally(resolve);
+                        }
                     })
                     .catch((error: unknown) => {
                         console.error("[route-lab] startup failed", error);
-                        status.textContent = "3D failed to start";
+                        sceneFailed();
                     });
             }
 
+            // Boot after first paint so the text layer never waits on the engine.
             requestAnimationFrame(() => setTimeout(() => boot(canvas, forceWebGL), 0));
         </script>
 
-        <style>
+        <style is:global>
             html,
             body {
                 margin: 0;
-                height: 100%;
                 background: #141a2b;
+            }
+            .lab-status {
+                position: fixed;
+                right: 0.75rem;
+                top: 3.2rem;
+                z-index: 3;
+                margin: 0;
+                font: 11px/1.4 ui-monospace, monospace;
                 color: #e8e4dc;
-                font-family: system-ui, sans-serif;
-                overflow: hidden;
-            }
-            #route-lab-canvas {
-                position: fixed;
-                inset: 0;
-                width: 100%;
-                height: 100%;
-                display: block;
-            }
-            .lab-intro {
-                position: fixed;
-                left: 50%;
-                bottom: 18vh;
-                transform: translateX(-50%);
-                text-align: center;
-                transition: opacity 1.2s ease;
-            }
-            .lab-intro {
-                font-family: var(--font-text, system-ui, sans-serif);
-            }
-            .lab-intro__name {
-                margin: 0;
-                font-family: var(--font-display, system-ui, sans-serif);
-                font-stretch: var(--display-stretch, 100%);
-                font-weight: 700;
-                font-size: clamp(2rem, 5vw, 3.5rem);
-                letter-spacing: -0.02em;
-            }
-            .lab-intro__role {
-                margin: 0.25rem 0 1.5rem;
-                opacity: 0.7;
-            }
-            .lab-intro__altimeter {
-                display: flex;
-                justify-content: center;
-                gap: 1.25rem;
-                margin: 0 0 1.25rem;
-                font-family: var(--font-mono, ui-monospace, monospace);
-                font-size: 0.85rem;
-                font-variant-numeric: tabular-nums;
-                color: #00e5ff;
-            }
-            .lab-intro__start {
-                font: inherit;
-                font-weight: 600;
-                color: #141a2b;
-                background: #00e5ff;
-                border: 0;
-                border-radius: 999px;
-                padding: 0.7rem 1.4rem;
-                cursor: pointer;
-                box-shadow: 0 0 24px #00e5ff88;
-            }
-            .lab-intro__start:disabled {
-                opacity: 0.4;
-                cursor: progress;
-            }
-            .lab-intro__start:focus-visible {
-                outline: 2px solid #ff2d95;
-                outline-offset: 4px;
-            }
-            .is-playing .lab-intro {
-                opacity: 0;
-                pointer-events: none;
-            }
-            .lab-hud {
-                position: fixed;
-                left: 1rem;
-                bottom: 1rem;
-                font: 12px/1.4 ui-monospace, monospace;
-                opacity: 0.8;
-            }
-            .lab-hud__mute {
-                margin-top: 0.4rem;
-                font: inherit;
-                color: inherit;
-                background: none;
-                border: 1px solid currentColor;
-                border-radius: 999px;
-                padding: 0.2rem 0.7rem;
-                cursor: pointer;
-            }
-            .lab-hud p {
-                margin: 0;
-            }
-            .lab-hud__title {
-                color: #00e5ff;
+                opacity: 0.45;
             }
         </style>
     </body>

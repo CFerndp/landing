@@ -190,11 +190,29 @@ All typed site content lives here. Components never hardcode data — they alway
 | File               | Contains                                      |
 |--------------------|-----------------------------------------------|
 | `profile.ts`       | Name, bio, stats, details, interests          |
-| `experience.ts`    | Work history entries                          |
-| `education.ts`     | Education entries                             |
+| `experience.ts`    | Work history entries (each with a stable `id`) |
+| `education.ts`     | Education entries (each with a stable `id`)   |
+| `journey.ts`       | The Route: chapters, altimeter values and which entry goes in which chapter |
 | `skills.ts`        | Skill categories and tags                     |
 | `contact.ts`       | Contact links                                 |
 | `categories.ts`    | Blog categories — **single source of truth**  |
+
+### The Route (`journey.ts`) and the chapter controller
+
+The home film tells the career in five chapters: `camp`, `valley`, `trail`, `wall`, `summit`. `src/data/journey.ts` maps every experience and education entry, by `id`, to **exactly one** chapter. The module validates itself when it loads, so the build fails if an entry is missing, duplicated or unknown, or if the altimeter does not rise from one chapter to the next. Entries whose date ends in "Present" (other than the current role) are shown at the summit as "Still on the rope".
+
+**To add an entry:**
+1. Add it to `experience.ts` or `education.ts` with a new, unique kebab-case `id`.
+2. Add `exp("<id>")` or `edu("<id>")` to the `entries` of the chapter it belongs to in `journey.ts` (by years: valley 2011–2018, trail 2018–2023, wall 2024–2026, summit = current role).
+3. Run `npm test` and `npm run build`. Both fail with a message naming the entry if step 2 is missing.
+
+The film's DOM layer is `src/pages/_partials/RouteFilm/`: every chapter is a real `<section id="<chapter>">` with all its entries, so the page reads without JavaScript. `src/scripts/journey/film.ts` turns it into the film, and `src/scripts/journey/controller.ts` owns navigation:
+- The URL hash is the current chapter (`#valley`). Each change pushes a history entry, and back/forward move between chapters.
+- Keys: → or Space for next, ← for back, 1–5 to jump, Esc to close a panel. Swipe and tap work on touch. The mouse wheel never changes chapter.
+- Old anchors (`#about`, `#experience`, …) redirect to `/cv#…`.
+- `goTo(id, source)` resolves after the scene transition; the scene and the WebMCP tools use it too.
+
+The controller has no DOM access; test it with `controller.test.ts`.
 
 ### Single source of truth principle
 

@@ -1,0 +1,581 @@
+---
+/**
+ * The Route: the film's DOM layer. Every chapter is real HTML, so the page reads
+ * top to bottom without JavaScript and crawlers get the whole story. With JavaScript,
+ * `film.ts` shows one chapter at a time over the 3D scene.
+ */
+import { journey, type ResolvedEntry } from "../../../data/journey";
+import { profile } from "../../../data/profile";
+import { contact } from "../../../data/contact";
+
+const CV_PDF = "/cv_cristian_fernandez.pdf";
+const location = profile.location.replace("📍 ", "");
+
+const entryTitle = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.role : e.item.degree);
+const entryPlace = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : e.item.school);
+const entryPoints = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.items : e.item.details);
+const yearsLabel = (y: { from: number; to: number } | null) => (y === null ? "" : y.from === y.to ? `${y.from}` : `${y.from} – ${y.to}`);
+const first = journey.chapters[0];
+---
+
+<div class="film" data-film>
+    <canvas class="film__canvas" data-film-canvas aria-hidden="true"></canvas>
+    <div class="film__glow" aria-hidden="true"></div>
+
+    <header class="film__bar film__bar--top">
+        <a class="film__brand" href="/">{profile.name}</a>
+        <nav class="film__links" aria-label="Site">
+            <a href="/cv">Read as text</a>
+            <a href={CV_PDF} download="cv_cristian_fernandez.pdf">Download CV</a>
+            <a href="/blog">Blog</a>
+        </nav>
+        <button class="film__mute" type="button" data-film-mute aria-pressed="false" hidden>Sound on</button>
+    </header>
+
+    <main class="film__chapters">
+        {
+            journey.chapters.map((chapter) => (
+                <section
+                    id={chapter.id}
+                    class="chapter"
+                    data-chapter={chapter.id}
+                    data-title={chapter.title}
+                    data-metres={chapter.altimeter.metres}
+                    data-year={chapter.altimeter.year}
+                    aria-labelledby={`${chapter.id}-title`}
+                >
+                    <div class="chapter__card">
+                        {chapter.id === "camp" ? (
+                            <>
+                                <p class="chapter__kicker" id={`${chapter.id}-title`}>
+                                    {chapter.title}
+                                </p>
+                                <h1 class="chapter__name">{profile.name}</h1>
+                                <p class="chapter__role">
+                                    {profile.subtitle} · {location}
+                                </p>
+                                <p class="chapter__lede">{chapter.lede}</p>
+                                <button class="chapter__start" type="button" data-film-start hidden>
+                                    Turn on headlamp
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <h2 class="chapter__title" id={`${chapter.id}-title`}>
+                                    {chapter.title}
+                                </h2>
+                                <p class="chapter__years">{yearsLabel(chapter.years)}</p>
+                                <p class="chapter__lede">{chapter.lede}</p>
+                            </>
+                        )}
+
+                        {chapter.entries.length > 0 && (
+                            <ul class="chapter__entries">
+                                {chapter.entries.map((entry) => (
+                                    <li>
+                                        <article class="entry" data-entry={entry.item.id}>
+                                            <h3 class="entry__title">
+                                                <button class="entry__open" type="button" data-entry-open aria-haspopup="dialog" disabled>
+                                                    {entryTitle(entry)}
+                                                </button>
+                                                <span class="entry__static">{entryTitle(entry)}</span>
+                                            </h3>
+                                            <p class="entry__meta">
+                                                {entryPlace(entry)} · <span class="entry__date">{entry.item.date}</span>
+                                                {entry.ongoing && <span class="entry__ongoing">ongoing</span>}
+                                            </p>
+                                            {entryPoints(entry).length > 0 && (
+                                                <ul class="entry__points">
+                                                    {entryPoints(entry).map((point) => (
+                                                        <li>{point}</li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </article>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+
+                        {chapter.id === "summit" && (
+                            <>
+                                <div class="summit__parallel">
+                                    <h3>Still on the rope</h3>
+                                    <ul>
+                                        {journey.ongoing.map((entry) => (
+                                            <li>
+                                                {entryTitle(entry)}, {entryPlace(entry)} <span class="entry__date">since {entry.item.date.split("—")[0].trim()}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                                <div class="summit__register" id="contact-register">
+                                    <h3>Sign the summit register</h3>
+                                    <ul class="summit__links">
+                                        {contact.map((item) => (
+                                            <li>
+                                                <a href={item.value} {...(item.isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                                                    {item.label}: {item.displayValue}
+                                                </a>
+                                            </li>
+                                        ))}
+                                        <li>
+                                            <a href={CV_PDF} download="cv_cristian_fernandez.pdf">CV (PDF)</a>
+                                        </li>
+                                        <li>
+                                            <a href="/blog">Blog</a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </section>
+            ))
+        }
+    </main>
+
+    <footer class="film__bar film__bar--bottom" data-film-hud hidden>
+        <p class="altimeter" aria-label="Altimeter">
+            <span class="altimeter__value" data-altimeter-metres>{first.altimeter.metres.toLocaleString("en-US")}</span><span class="altimeter__unit">m</span>
+            <span class="altimeter__value" data-altimeter-year>{first.altimeter.year}</span>
+        </p>
+        <nav class="progress" aria-label="Chapters">
+            <ol>
+                {
+                    journey.chapters.map((chapter) => (
+                        <li>
+                            <a href={`#${chapter.id}`} data-progress={chapter.id}>
+                                <span class="progress__number">{chapter.index + 1}</span>
+                                <span class="progress__label">{chapter.title}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ol>
+        </nav>
+        <div class="controls">
+            <button type="button" data-film-back>Back</button>
+            <button type="button" data-film-next>Next</button>
+        </div>
+    </footer>
+
+    <p class="sr-only" aria-live="polite" data-film-announce></p>
+
+    <dialog class="panel" data-film-panel aria-labelledby="panel-title">
+        <h3 id="panel-title" data-panel-title></h3>
+        <p class="entry__meta" data-panel-meta></p>
+        <ul class="entry__points" data-panel-points></ul>
+        <form method="dialog">
+            <button type="submit">Close</button>
+        </form>
+    </dialog>
+</div>
+
+<style>
+    .film {
+        --slate: #141a2b;
+        --slate-deep: #0d1220;
+        --granite: #b9ad9c;
+        --paper: #ece7de;
+        --alpenglow: #f2a0a8;
+        --gold: #f6c56b;
+        --cyan: #00e5ff;
+        --pink: #ff2d95;
+        --display: "Bricolage Grotesque", system-ui, sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, monospace;
+
+        position: relative;
+        min-height: 100vh;
+        color: var(--paper);
+        background: var(--slate);
+        font-family: var(--display);
+    }
+
+    .film__canvas {
+        display: none;
+    }
+
+    .film__glow {
+        display: none;
+    }
+
+    /* ── Bars ─────────────────────────────────────────────── */
+    .film__bar {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1rem clamp(1rem, 3vw, 2rem);
+    }
+    .film__brand {
+        color: var(--paper);
+        font-weight: 700;
+        text-decoration: none;
+        letter-spacing: -0.01em;
+    }
+    .film__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem;
+        margin-left: auto;
+    }
+    .film__links a,
+    .summit__links a {
+        color: var(--paper);
+        text-underline-offset: 0.2em;
+        text-decoration-color: color-mix(in srgb, var(--cyan) 60%, transparent);
+    }
+    .film__links a:hover,
+    .summit__links a:hover {
+        color: var(--cyan);
+    }
+    .film__mute,
+    .controls button,
+    .panel button,
+    .chapter__start {
+        font: inherit;
+        color: var(--paper);
+        background: color-mix(in srgb, var(--slate-deep) 70%, transparent);
+        border: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
+        border-radius: 999px;
+        padding: 0.45rem 1.1rem;
+        cursor: pointer;
+    }
+    .film__mute:hover,
+    .controls button:hover,
+    .panel button:hover {
+        border-color: var(--cyan);
+    }
+    .film a:focus-visible,
+    .film button:focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 3px;
+    }
+
+    /* ── Chapters (readable stack without JavaScript) ────────── */
+    .film__chapters {
+        max-width: 46rem;
+        padding: 0 clamp(1rem, 3vw, 2rem) 4rem;
+    }
+    .chapter {
+        padding: 3rem 0 1rem;
+    }
+    .chapter__card {
+        max-width: 38rem;
+    }
+    .chapter__kicker,
+    .chapter__years {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 0.85rem;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+    }
+    .chapter__name {
+        margin: 0.4rem 0 0;
+        font-size: clamp(2.4rem, 7vw, 4.5rem);
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        font-weight: 800;
+    }
+    .chapter__role {
+        margin: 0.75rem 0 0;
+        font-size: 1.15rem;
+        color: var(--granite);
+    }
+    .chapter__title {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        letter-spacing: -0.02em;
+        font-weight: 750;
+    }
+    .chapter__lede {
+        margin: 0.75rem 0 0;
+        max-width: 34rem;
+        font-size: 1.1rem;
+        line-height: 1.5;
+    }
+    .chapter__start {
+        margin-top: 1.5rem;
+        color: var(--slate-deep);
+        background: var(--cyan);
+        border-color: var(--cyan);
+        font-weight: 650;
+        box-shadow: 0 0 28px color-mix(in srgb, var(--cyan) 45%, transparent);
+    }
+    .chapter__entries {
+        display: grid;
+        gap: 1rem;
+        margin: 1.5rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+    .entry__title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 650;
+    }
+    .entry__open {
+        display: none;
+    }
+    .entry__meta {
+        margin: 0.15rem 0 0;
+        color: var(--granite);
+        font-size: 0.95rem;
+    }
+    .entry__date {
+        font-family: var(--mono);
+        font-size: 0.85em;
+        font-variant-numeric: tabular-nums;
+    }
+    .entry__ongoing {
+        margin-left: 0.5rem;
+        padding: 0.05rem 0.5rem;
+        border: 1px solid var(--pink);
+        border-radius: 999px;
+        color: var(--pink);
+        font-size: 0.75rem;
+    }
+    .entry__points {
+        margin: 0.5rem 0 0;
+        padding-left: 1.1rem;
+        line-height: 1.5;
+        font-size: 0.95rem;
+    }
+    .summit__parallel h3,
+    .summit__register h3 {
+        margin: 2rem 0 0.5rem;
+        font-size: 1.1rem;
+    }
+    .summit__parallel ul,
+    .summit__links {
+        margin: 0;
+        padding-left: 1.1rem;
+        line-height: 1.7;
+    }
+
+    /* ── HUD ─────────────────────────────────────────────── */
+    .altimeter {
+        display: flex;
+        align-items: baseline;
+        gap: 0.35rem;
+        margin: 0;
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--cyan);
+        text-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 50%, transparent);
+    }
+    .altimeter__value:last-child {
+        margin-left: 1rem;
+    }
+    .progress ol {
+        display: flex;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .progress a {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0.55rem;
+        border-radius: 999px;
+        color: color-mix(in srgb, var(--paper) 60%, transparent);
+        text-decoration: none;
+        font-size: 0.85rem;
+    }
+    .progress__number {
+        font-family: var(--mono);
+    }
+    .progress__label {
+        display: none;
+    }
+    .progress a[aria-current="step"] {
+        color: var(--slate-deep);
+        background: var(--paper);
+    }
+    .progress a[aria-current="step"] .progress__label {
+        display: inline;
+    }
+    .controls {
+        display: flex;
+        gap: 0.5rem;
+        margin-left: auto;
+    }
+    .controls button:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    .panel {
+        max-width: min(32rem, calc(100vw - 2rem));
+        padding: 1.5rem;
+        color: var(--paper);
+        background: var(--slate-deep);
+        border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+        border-radius: 12px;
+    }
+    .panel::backdrop {
+        background: rgb(5 8 15 / 0.6);
+    }
+    .panel h3 {
+        margin: 0;
+        font-size: 1.3rem;
+    }
+    .panel form {
+        margin-top: 1.25rem;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* ── Film mode (set by film.ts once it is running) ───────────── */
+    :global(html.film-on),
+    :global(html.film-on body) {
+        height: 100%;
+        overflow: hidden;
+    }
+    :global(.film-on) .film {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        background: transparent;
+    }
+    :global(.film-on) .film__canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    :global(.film-on) .film__glow {
+        position: fixed;
+        left: 50%;
+        bottom: 22%;
+        display: block;
+        width: 16rem;
+        height: 16rem;
+        transform: translateX(-50%);
+        background: radial-gradient(circle, rgb(255 154 77 / 0.35), rgb(255 45 149 / 0.12) 40%, transparent 70%);
+        pointer-events: none;
+        transition: opacity 1.5s ease;
+    }
+    :global(.film-on.scene-ready) .film__glow {
+        opacity: 0;
+    }
+    :global(.film-on) .film__bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        z-index: 2;
+    }
+    :global(.film-on) .film__bar--top {
+        top: 0;
+        background: linear-gradient(rgb(13 18 32 / 0.7), transparent);
+    }
+    :global(.film-on) .film__bar--bottom {
+        bottom: 0;
+        background: linear-gradient(transparent, rgb(13 18 32 / 0.75));
+    }
+    :global(.film-on) .film__chapters {
+        position: fixed;
+        inset: 4.5rem 0 4.5rem;
+        z-index: 1;
+        max-width: none;
+        padding: 0;
+        pointer-events: none;
+    }
+    :global(.film-on) .chapter {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        padding: 0 clamp(1rem, 4vw, 3rem) 1rem;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 0.7s ease,
+            visibility 0s linear 0.7s;
+    }
+    :global(.film-on) .chapter.is-current {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.9s ease 0.3s;
+    }
+    :global(.film-on) .chapter__card {
+        max-height: 100%;
+        overflow-y: auto;
+        padding: 1.25rem 1.5rem;
+        background: linear-gradient(90deg, rgb(13 18 32 / 0.78), rgb(13 18 32 / 0.45));
+        border-radius: 14px;
+        backdrop-filter: blur(6px);
+        pointer-events: auto;
+    }
+    :global(.film-on) #camp .chapter__card {
+        margin: 0 auto 8vh;
+        text-align: center;
+        background: none;
+        backdrop-filter: none;
+    }
+    .film--opening #camp .chapter__card {
+        opacity: 0;
+        transition: opacity 1.2s ease;
+    }
+    :global(.film-on) #camp .chapter__lede {
+        margin-inline: auto;
+    }
+    :global(.film-on) .entry__points {
+        display: none;
+    }
+    :global(.film-on) .entry__static {
+        display: none;
+    }
+    :global(.film-on) .entry__open {
+        display: inline;
+        padding: 0;
+        font: inherit;
+        color: var(--paper);
+        text-align: left;
+        background: none;
+        border: 0;
+        border-bottom: 1px dashed color-mix(in srgb, var(--cyan) 70%, transparent);
+        cursor: pointer;
+    }
+    :global(.film-on) .entry__open:hover {
+        color: var(--cyan);
+    }
+    :global(.film-on) .chapter__entries {
+        gap: 0.6rem;
+    }
+
+    @media (max-width: 640px) {
+        .film__links a:not([href="/cv"]) {
+            display: none;
+        }
+        :global(.film-on) .film__bar--bottom {
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+        }
+        :global(.film-on) .film__chapters {
+            inset: 4rem 0 7rem;
+        }
+        .progress a[aria-current="step"] .progress__label {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :global(.film-on) .chapter,
+        :global(.film-on) .chapter.is-current {
+            transition-duration: 0.2s;
+            transition-delay: 0s;
+        }
+    }
+</style>

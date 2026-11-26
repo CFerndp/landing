@@ -22,16 +22,16 @@
 ## 3. Chapter data and film controller
 
 - [x] 3.1 Add Vitest as a dev dependency with an `npm test` script. Verify: `npm test` runs the 1.3 terrain tests.
-- [ ] 3.2 Create `src/data/journey.ts` (chapters, altitude/year ranges, entry references) with a build-time check that every experience and education item is assigned exactly once. Verify: unit tests cover a missing entry and a duplicate entry, and the build fails on a deliberately unassigned item.
-- [ ] 3.3 Implement the typed chapter controller:
+- [x] 3.2 Create `src/data/journey.ts` (chapters, altitude/year ranges, entry references) with a build-time check that every experience and education item is assigned exactly once. Verify: unit tests cover a missing entry and a duplicate entry, and the build fails on a deliberately unassigned item.
+- [x] 3.3 Implement the typed chapter controller:
     - hash sync through `pushState` and `popstate`;
     - keys → / Space / ← / 1–5 / Esc;
     - swipe and tap;
     - wheel ignored;
     - legacy-hash redirect to `/cv`.
     Verify: unit tests for every navigation scenario in `specs/journey-navigation`.
-- [ ] 3.4 Build the DOM layer partials: captions, altimeter, progress indicator, Next and Back controls, "Read as text", mute toggle and the milestone panel. Verify: keyboard-only walkthrough of all chapters with visible focus, and a screen reader announces chapter changes through a live region.
-- [ ] 3.5 Document the controller, `journey.ts` and how to add an entry in `.github/copilot-instructions.md`. Verify: adding a test entry following the doc shows it in the right chapter.
+- [x] 3.4 Build the DOM layer partials: captions, altimeter, progress indicator, Next and Back controls, "Read as text", mute toggle and the milestone panel. Verify: keyboard-only walkthrough of all chapters with visible focus, and a screen reader announces chapter changes through a live region.
+- [x] 3.5 Document the controller, `journey.ts` and how to add an entry in `.github/copilot-instructions.md`. Verify: adding a test entry following the doc shows it in the right chapter.
 
 ## 4. The five chapters
 

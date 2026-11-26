@@ -1,4 +1,6 @@
 export interface ExperienceItem {
+  /** Stable id used by the journey chapters, structured data and WebMCP tools. */
+  id: string;
   date: string;
   role: string;
   company: string;
@@ -7,12 +9,14 @@ export interface ExperienceItem {
 
 export const experience: ExperienceItem[] = [
   {
+    id: "goodhabitz",
     date: "2026 — Present",
     role: "Staff Engineer",
     company: "GoodHabitz",
     items: [],
   },
   {
+    id: "hays",
     date: "2026",
     role: "Fullstack Developer",
     company: "Hays",
@@ -22,6 +26,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "comillas",
     date: "2025 — Present",
     role: "Associate Professor",
     company: "Comillas University",
@@ -32,6 +37,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "alira-health",
     date: "2024 — 2026",
     role: "Senior Fullstack Developer & Frontend Tech Lead",
     company: "Alira Health",
@@ -44,6 +50,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "altovita",
     date: "2023 — 2024",
     role: "Senior Frontend Developer",
     company: "AltoVita",
@@ -54,6 +61,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "ekonoke",
     date: "2022 — 2023",
     role: "CTO",
     company: "Ekonoke",
@@ -66,6 +74,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "taxdown",
     date: "2022",
     role: "Lead Mobile Developer",
     company: "TaxDown",
@@ -76,6 +85,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "freelance",
     date: "2019 — Present",
     role: "Software Developer (Freelance)",
     company: "Digital Nomad",
@@ -86,6 +96,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "axel-springer",
     date: "2019 — 2020",
     role: "Senior Frontend Developer",
     company: "Axel Springer Spain",
@@ -95,6 +106,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "verisure",
     date: "2018 — 2019",
     role: "Mobile Hybrid Developer",
     company: "Verisure Securitas Direct",
@@ -104,6 +116,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "delonia",
     date: "2015 — 2018",
     role: "Senior Fullstack Developer & Team Leader",
     company: "Delonia Software",
@@ -116,6 +129,7 @@ export const experience: ExperienceItem[] = [
     ],
   },
   {
+    id: "partec",
     date: "2012 — 2015",
     role: "Junior FullStack Developer",
     company: "Partec Solutions",
