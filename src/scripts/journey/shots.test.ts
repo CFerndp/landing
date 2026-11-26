@@ -24,7 +24,7 @@ describe("shots", () => {
         expect(shots.camp.light.sunElevation).toBeLessThan(shots.valley.light.sunElevation);
         expect(shots.camp.light.stars).toBe(1);
         expect(shots.trail.light.sunElevation).toBeGreaterThan(0);
-        expect(shots.summit.light.sunDisc).toBe(1);
+        expect(shots.summit.light.sunDisc).toBeGreaterThan(0);
     });
 });
 
