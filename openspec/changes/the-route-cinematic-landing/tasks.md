@@ -10,7 +10,7 @@
 - [x] 1.6 Prototype the audio engine (fire, insects, wind, birds) started by the headlamp gesture, with mute stored in `localStorage`. Verify: the `AudioContext` is `running` after the gesture and `suspended` when hidden, and measured analyser RMS is above 0 for each layer.
 - [x] 1.7 Measure fps for the gate sequence on each quality tier and on both backends, and prepare 2–3 typeface pairings rendered on the scene. Verify: a results table (fps, worst frame, backend, tier, gzipped JS) for the gate review.
 - [ ] 1.8 Probe WebMCP locally on `/route-lab`: register a throwaway `get_profile` tool through `document.modelContext` behind feature detection. Verify: with `chrome://flags/#enable-webmcp-testing` on, the tool lists and runs in the WebMCP inspector; with the flag off, nothing is logged. Result noted for Cristian to decide on the origin-trial token.
-- [ ] 1.8b (Blocked on this machine: Brave on Linux loses the WebGPU device on present; fallback verified, see design.md § Gate review.) Run the WebGPU backend once on a WebGPU-capable browser (Cristian enables the WebGPU flag and relaunches): adapter probe, night and dawn screenshots, and the fps runs of 1.7. Verify: the 1.2, 1.4 and 1.7 "both backends" clauses are met; until then they were verified under WebGL2 only.
+- [x] 1.8b (The discrete GPU loses the device in Brave on Linux; verified on the iGPU with `?gpu=low`, see design.md § Gate review.) Run the WebGPU backend once on a WebGPU-capable browser (Cristian enables the WebGPU flag and relaunches): adapter probe, night and dawn screenshots, and the fps runs of 1.7. Verify: the 1.2, 1.4 and 1.7 "both backends" clauses are met; until then they were verified under WebGL2 only.
 - [x] 1.9 **GATE**: present the GIF, the fps table, the typeface options and the audio for Cristian to review and play locally. Continue only with his approval. If it fails, apply the Risks fallback (IGN heightmap, or 2.5D layers) and repeat 1.5–1.9.
 
 ## 2. Text-first profile page (`/cv`)
@@ -35,13 +35,15 @@
 
 ## 4. The five chapters
 
-- [ ] 4.1 `camp`: promote the spike opening into the film, with the name and role visible before 3D and the pointer/gyro tilt on the map. Verify: the first paint screenshot (throttled network) shows text and a glow, and the headlamp interaction works by mouse, touch and keyboard.
-- [ ] 4.2 `valley`: forest and river at blue hour, look-around, and stone cairns that open milestone panels for the UAM, Partec and Delonia entries. Verify: each cairn opens the matching data, and Escape closes the panel.
-- [ ] 4.3 `trail`: switchback camera crane and the drag-the-sun interaction, where camps light up by year (Verisure to AltoVita). Verify: dragging updates the year on the altimeter and the lit camps, and the keyboard arrows move the sun.
-- [ ] 4.4 `wall`: a granite wall with hold-to-climb (pointer and keyboard) and Alira, Hays and Comillas as "belaying others". Verify: holding ascends, releasing stops, and completion advances to the next chapter.
-- [ ] 4.5 `summit`: a sea of clouds at sunrise, GoodHabitz plus the freelance and teaching parallel path, and the "Sign the summit register" contact links. Verify: every link works, and the parallel path is visible.
-- [ ] 4.6 Konami night mode with an aurora on `/`. Verify: the sequence toggles it and Escape restores the previous lighting.
-- [ ] 4.7 Chapter audio mixes with 2 s cross-fades. Verify: analyser gains per layer match each chapter's mix after each transition.
+- [x] 4.0 Turn the spike into a shot-driven scene: `shots.ts` (one shot per chapter) and `scene.ts` (`setShot`, `transitionTo`) wired as the controller's transition, per-shot light states (design § 11–12), the opening as the first camp-to-valley transition, and altimeter `to` readings (design § 13). Verify: deep links, digit jumps and back each show their shot; unit tests for shot completeness and altimeter ranges.
+
+- [x] 4.1 `camp`: promote the spike opening into the film, with the name and role visible before 3D and the pointer/gyro tilt on the map. Verify: the first paint screenshot (throttled network) shows text and a glow, and the headlamp interaction works by mouse, touch and keyboard.
+- [x] 4.2 `valley`: forest and river at blue hour, look-around, and stone cairns that open milestone panels for the UAM, Partec and Delonia entries. Verify: each cairn opens the matching data, and Escape closes the panel.
+- [x] 4.3 `trail`: switchback camera crane and the drag-the-sun interaction, where camps light up by year (Verisure to AltoVita). Verify: dragging updates the year on the altimeter and the lit camps, and the keyboard arrows move the sun.
+- [x] 4.4 `wall`: a granite wall with hold-to-climb (pointer and keyboard) and Alira, Hays and Comillas as "belaying others". Verify: holding ascends, releasing stops, and completion advances to the next chapter.
+- [x] 4.5 `summit`: a sea of clouds at sunrise, GoodHabitz plus the freelance and teaching parallel path, and the "Sign the summit register" contact links. Verify: every link works, and the parallel path is visible.
+- [x] 4.6 Konami night mode with an aurora on `/`. Verify: the sequence toggles it and Escape restores the previous lighting.
+- [x] 4.7 Chapter audio mixes with 2 s cross-fades. Verify: analyser gains per layer match each chapter's mix after each transition.
 
 ## 5. Resilience
 

@@ -40,8 +40,22 @@ describe("journey", () => {
 
     it("reports an altimeter that does not rise", () => {
         const defs = clone();
-        defs[3] = { ...defs[3], altimeter: { metres: 1500, year: 2025 } };
+        defs[3] = { ...defs[3], altimeter: { metres: 1400, year: 2025 } };
         expect(validateJourney(defs, experience, education).join()).toMatch(/must rise from "trail" to "wall"/);
+    });
+
+    it("keeps interactive ranges between arrival readings", () => {
+        const defs = clone();
+        defs[2] = { ...defs[2], altimeter: { metres: 1450, year: 2018, to: { metres: 1900, year: 2023 } } };
+        expect(validateJourney(defs, experience, education).join()).toMatch(/"to" of "trail" passes the arrival reading of "wall"/);
+        defs[2] = { ...defs[2], altimeter: { metres: 1450, year: 2018, to: { metres: 1400, year: 2023 } } };
+        expect(validateJourney(defs, experience, education).join()).toMatch(/"to" of "trail" is below its arrival reading/);
+    });
+
+    it("gives the trail and the wall an interactive range", () => {
+        const byId = Object.fromEntries(journey.chapters.map((c) => [c.id, c.altimeter]));
+        expect(byId.trail.to).toEqual({ metres: 1750, year: 2023 });
+        expect(byId.wall.to).toEqual({ metres: 2050, year: 2026 });
     });
 
     it("shows freelance and teaching as ongoing, but not the current role", () => {

@@ -200,11 +200,53 @@ Task 1.4: night and dawn rendered with no console errors under WebGL2, at 55 fps
 - **Commits:** one per phase.
 - **WebGPU (task 1.8b):** with the flag on, Brave 157 picks the NVIDIA RTX 4070 Laptop GPU (Intel iGPU for WebGL2). The device is lost on canvas presentation (Dawn Vulkan `ImportMemory`: "Requested allocation size … is smaller than the image requires"), even for a bare clear pass at 800×600 without three.js. It is a browser or driver fault on this Linux hybrid-GPU setup, not in the scene. Consequences:
   - The renderer now handles device loss: it stops, disposes, restarts on a fresh canvas with WebGL2 (a canvas cannot change context type), and remembers the failure for the session so the next load goes straight to WebGL2.
-  - The WebGPU rendering and fps clauses are still unverified. They need another WebGPU machine (Chrome on macOS or Windows).
+  - With `powerPreference: "low-power"` (the Intel iGPU, `/route-lab?gpu=low`), WebGPU runs without loss. Measured in one session on the same GPU at DPR 1: WebGPU 57.2 fps (p95 22 ms) against WebGL2 59.9 fps (p95 17.9 ms) for the gate sequence. Night and dawn render the same under both backends. This closes 1.8b.
+  - After the fix (dispose the lost renderer), the in-page WebGL2 fallback runs at 60 fps, the same as booting WebGL2 directly, so no page reload is needed.
+  - The default stays the browser's choice of adapter. Forcing low-power would avoid the loss here, but it would also deny the discrete GPU to machines where it works.
 
 Scene chunk: 243 KB gzipped (budget 400 KB), loaded after first paint. The post pipeline swaps to a graph without sun rays whenever the sun is out of frame, because the ray pass is the main cost.
 
 Consequence: the WebGPU path cannot be measured on this machine; Cristian checks it on a WebGPU-capable browser at the gate. Origin-trial tokens are a Chrome and Edge mechanism; whether Brave honours them or ships WebMCP is unverified.
+
+### 11. Light arc: a two-day ascent
+
+The gate opening ended in full dawn, but the valley needs blue hour and the summit a sunrise. One arc fixes both: the climb takes two days.
+
+| Chapter | Light | Why |
+|---|---|---|
+| `camp` | Deep night, stars, headlamp | The opening |
+| `valley` | Blue hour before dawn | The map has risen and the world is still quiet |
+| `trail` | Day, driven by the visitor dragging the sun | Years pass as the sun moves |
+| `wall` | Dusk into night on the granite | The hard part, climbed late (bivouac) |
+| `summit` | Sunrise above a sea of clouds | The second morning |
+
+**Consequence for the opening (needs Cristian's OK):** the camp-to-valley transition now ends at blue hour, not at full dawn on El Yelmo. First sun on the massif moves to the trail chapter, and the full sunrise to the summit.
+
+The atmosphere takes a per-shot light state (sun elevation and azimuth, sun and sky colours, fog, stars, contour glow) instead of a single night-to-dawn value, and tweens between states.
+
+### 12. Shots and scene
+
+`src/scripts/journey/shots.ts` defines one `Shot` per chapter (camera position and target, light state, active interaction). `scene.ts` owns the renderer, the world and the current shot: `setShot(id)` jumps (deep links, reduced motion) and `transitionTo(change)` tweens and resolves when done. That function is the controller's `transition` hook, so keys, the progress bar, history and WebMCP all play the same shots. The opening is the first camp-to-valley transition: Next, → or the headlamp button all play it, and input queues behind it.
+
+Chapter interactions are DOM controls placed over the scene by projecting world positions (cairn buttons, a range input for the sun, a hold-to-climb button). There is no raycasting: everything stays keyboard- and screen-reader-operable.
+
+### 13. Altimeter ranges
+
+Each chapter has an arrival reading (`metres`, `year`), which rises strictly from chapter to chapter. Interactive chapters also have a `to` reading the interaction drives toward: the trail goes from 1,450 m in 2018 to 1,750 m in 2023 as the sun is dragged, and the wall from 1,750 m in 2024 to 2,050 m in 2026 as the visitor climbs. The `to` values never pass the next chapter's arrival reading.
+
+### Phase 4 measurements (2026-11-26)
+
+WebGL2 on the Intel iGPU, high tier, static shot per chapter, 2.5 s each, same session:
+
+| Shot | DPR 1 mean / p95 | DPR 1.5 mean / p95 |
+|---|---|---|
+| camp | 16.7 / 18.4 ms | — |
+| valley (forest, river, cairns) | 16.7 / 17.2 ms | 27.0 / 38.5 ms |
+| trail (camps, noon light) | 16.7 / 17.1 ms | 23.9 / 37.5 ms |
+| wall | 16.7 / 17.3 ms | — |
+| summit (cloud sea, sun rays) | 17.0 / 20.0 ms | 31.7 / 39.3 ms |
+
+At DPR 1 every shot is vsync-capped at 60 fps. At DPR 1.5 the summit is the heaviest at about 32 fps, so the runtime step-down (task 5.1) matters on HiDPI laptops with integrated GPUs. The scene chunk is 252 KB gzipped (budget 400 KB).
 
 ## Migration Plan
 

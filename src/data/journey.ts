@@ -12,14 +12,23 @@ export type ChapterId = (typeof CHAPTER_IDS)[number];
 
 export type EntryRef = { kind: "experience"; id: string } | { kind: "education"; id: string };
 
+export interface AltimeterReading {
+    metres: number;
+    year: number;
+}
+
 export interface ChapterDefinition {
     id: ChapterId;
     /** Short title shown on screen and in the document title. */
     title: string;
     /** One sentence that frames the chapter; entry details come from the data files. */
     lede: string;
-    /** Altimeter values shown when the chapter is reached. Both must rise chapter by chapter. */
-    altimeter: { metres: number; year: number };
+    /**
+     * Altimeter reading on arrival; both values rise strictly from chapter to chapter.
+     * Interactive chapters also have a `to` reading that the interaction drives toward
+     * (never past the next chapter's arrival reading).
+     */
+    altimeter: AltimeterReading & { to?: AltimeterReading };
     /** Years covered, for the caption (`null` for the opening). */
     years: { from: number; to: number } | null;
     entries: EntryRef[];
@@ -49,7 +58,7 @@ export const chapterDefinitions: ChapterDefinition[] = [
         id: "trail",
         title: "The trail",
         lede: "Mobile, frontend and a CTO role, one camp after another.",
-        altimeter: { metres: 1600, year: 2021 },
+        altimeter: { metres: 1450, year: 2018, to: { metres: 1750, year: 2023 } },
         years: { from: 2018, to: 2023 },
         entries: [exp("verisure"), exp("axel-springer"), exp("freelance"), exp("taxdown"), exp("ekonoke"), exp("altovita")],
     },
@@ -57,7 +66,7 @@ export const chapterDefinitions: ChapterDefinition[] = [
         id: "wall",
         title: "The wall",
         lede: "Leading frontend, building with AI and belaying the next climbers as a teacher.",
-        altimeter: { metres: 2050, year: 2025 },
+        altimeter: { metres: 1750, year: 2024, to: { metres: 2050, year: 2026 } },
         years: { from: 2024, to: 2026 },
         entries: [exp("alira-health"), exp("hays"), exp("comillas")],
     },
@@ -122,11 +131,16 @@ export function validateJourney(definitions: ChapterDefinition[], experienceItem
         if (n === 0) errors.push(`Entry ${key} is not assigned to any chapter.`);
         if (n > 1) errors.push(`Entry ${key} is assigned to ${n} chapters.`);
     }
-    for (let i = 1; i < definitions.length; i++) {
-        const prev = definitions[i - 1].altimeter;
+    for (let i = 0; i < definitions.length; i++) {
         const cur = definitions[i].altimeter;
-        if (cur.metres <= prev.metres || cur.year <= prev.year) {
-            errors.push(`Altimeter must rise from "${definitions[i - 1].id}" to "${definitions[i].id}".`);
+        const next = definitions[i + 1]?.altimeter;
+        if (next && (next.metres <= cur.metres || next.year <= cur.year)) {
+            errors.push(`Altimeter must rise from "${definitions[i].id}" to "${definitions[i + 1].id}".`);
+        }
+        if (cur.to) {
+            const { to } = cur;
+            if (to.metres < cur.metres || to.year < cur.year) errors.push(`Altimeter "to" of "${definitions[i].id}" is below its arrival reading.`);
+            if (next && (to.metres > next.metres || to.year > next.year)) errors.push(`Altimeter "to" of "${definitions[i].id}" passes the arrival reading of "${definitions[i + 1].id}".`);
         }
     }
     return errors;

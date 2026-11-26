@@ -6,21 +6,38 @@ export interface FilmAudio {
     setMuted(muted: boolean): void;
 }
 
+export interface FilmMarker {
+    id: string;
+    x: number;
+    y: number;
+    visible: boolean;
+}
+
 export interface FilmOptions {
     /** Plays the scene transition for a chapter change; resolves when it ends. */
     transition?: (change: ChapterChange) => Promise<void>;
-    /** Called when the visitor turns on the headlamp; resolves when the opening shot ends. */
-    onStart?: () => Promise<void> | void;
+    /** Konami code typed (`true`), or Escape pressed while it was on (`false`). */
+    onNightMode?: (on: boolean) => void;
+    /** Wall interaction: the climb reached `progress` (0..1). */
+    onClimb?: (progress: number) => void;
+    /** Trail interaction: the sun control moved to `progress` (0..1). */
+    onSun?: (progress: number) => void;
+    /** Called once, on the visitor's first deliberate action (click, tap or key). Audio may start here. */
+    onFirstGesture?: () => void;
 }
 
 export interface Film {
     controller: ChapterController;
     /** Shows the mute control once audio exists. */
     attachAudio(audio: FilmAudio): void;
+    /** Places the marker buttons over the scene (CSS pixels); markers not listed are hidden. */
+    setMarkers(markers: FilmMarker[]): void;
 }
 
 const NAME = "Cristian Fernandez";
 const INTERACTIVE = "a, button, input, select, textarea, dialog, [data-interactive]";
+const FORM_CONTROLS = "input, select, textarea, [contenteditable], [role='slider']";
+const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Turns the stacked chapter sections into the film. Without this, the page stays a readable document. */
@@ -39,16 +56,30 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const mute = q<HTMLButtonElement>("[data-film-mute]");
     const start = q<HTMLButtonElement>("[data-film-start]");
     const progress = [...root.querySelectorAll<HTMLAnchorElement>("[data-progress]")];
+    const sunInput = root.querySelector<HTMLInputElement>("[data-sun-input]");
+    const markerLayer = q<HTMLElement>("[data-film-markers]");
+    const markerButtons = new Map<string, HTMLButtonElement>();
+    root.querySelectorAll<HTMLButtonElement>("[data-marker]").forEach((b) => markerButtons.set(b.dataset.marker as string, b));
 
+    // The served title stays for the opening chapter, so a crawler that runs scripts sees the same title.
+    const servedTitle = document.title;
     document.documentElement.classList.add("film-on");
     hud.hidden = false;
     start.hidden = false;
     root.querySelectorAll<HTMLButtonElement>("[data-entry-open]").forEach((b) => (b.disabled = false));
+    root.querySelectorAll<HTMLElement>("[data-sun], [data-climb]").forEach((el) => (el.hidden = false));
+    markerLayer.hidden = false;
 
     const controller = createChapterController({
         history: browserHistory(),
         transition: async (change) => {
-            await options.transition?.(change);
+            // The chapter card waits for the camera to land.
+            root.classList.add("film--moving");
+            try {
+                await options.transition?.(change);
+            } finally {
+                root.classList.remove("film--moving");
+            }
         },
     });
 
@@ -69,6 +100,13 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         altimeterFrame = requestAnimationFrame(tick);
     }
 
+    /** Sets the altimeter at once (interactions drive it continuously). */
+    function setReading(toMetres: number, toYear: number) {
+        cancelAnimationFrame(altimeterFrame);
+        metres.textContent = Math.round(toMetres).toLocaleString("en-US");
+        year.textContent = String(Math.round(toYear));
+    }
+
     function render(change: ChapterChange) {
         const ids = [...sections.keys()];
         const index = ids.indexOf(change.to);
@@ -85,10 +123,15 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         next.disabled = index === ids.length - 1;
         const section = sections.get(change.to) as HTMLElement;
         const title = section.dataset.title ?? change.to;
-        document.title = `${title} — ${NAME}`;
+        document.title = index === 0 ? servedTitle : `${title} — ${NAME}`;
         setAltimeter(Number(section.dataset.metres), Number(section.dataset.year));
         if (change.from !== null) announce.textContent = `Chapter ${index + 1} of ${ids.length}: ${title}`;
         if (panel.open) panel.close();
+        if (change.to === "wall") resetClimb();
+        if (sunInput && change.to === "trail") {
+            sunInput.value = "0";
+            sunInput.setAttribute("aria-valuetext", section.dataset.year ?? "");
+        }
     }
     controller.subscribe(render);
 
@@ -101,22 +144,37 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
             void controller.goTo(a.dataset.progress as ChapterId);
         }),
     );
-    start.addEventListener("click", () => {
-        start.disabled = true;
-        // The camp card steps aside while the opening shot plays, then the button is gone for good.
-        root.classList.add("film--opening");
-        void Promise.resolve(options.onStart?.()).finally(() => {
-            root.classList.remove("film--opening");
-            start.hidden = true;
-        });
-    });
+    // The headlamp plays the opening, which is simply the first move from camp to the valley.
+    start.addEventListener("click", () => void controller.run({ type: "next" }));
 
+    // The Konami code (↑ ↑ ↓ ↓ ← → ← → B A) shares the arrow keys: once ↑ ↑ ↓ ↓ is typed,
+    // the next arrows belong to the code, not to chapter navigation.
+    let konami = 0;
+    let nightMode = false;
     const onKey = (event: KeyboardEvent) => {
+        const expected = KONAMI[konami];
+        konami = event.code === expected ? konami + 1 : event.code === KONAMI[0] ? 1 : 0;
+        if (konami === KONAMI.length) {
+            konami = 0;
+            nightMode = true;
+            options.onNightMode?.(true);
+            announce.textContent = "Night mode on. Press Escape to bring the light back.";
+            return;
+        }
+        if (event.key === "Escape" && nightMode && !panel.open) {
+            nightMode = false;
+            options.onNightMode?.(false);
+            announce.textContent = "Night mode off.";
+            return;
+        }
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
         if (panel.open) return; // the dialog handles Escape itself
-        const target = event.target as Element | null;
-        // Space and Enter keep their normal meaning on controls and links.
+        const target = event.target instanceof Element ? event.target : null;
+        // Form controls (the sun slider, for example) keep every key.
+        if (target?.closest(FORM_CONTROLS)) return;
+        // Space and Enter keep their normal meaning on buttons and links.
         if ((event.key === " " || event.key === "Enter") && target?.closest(INTERACTIVE)) return;
+        if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && konami >= 5) return;
         const command = keyToCommand(event.key);
         if (!command || command.type === "close") return;
         event.preventDefault();
@@ -132,21 +190,150 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     root.addEventListener("pointerup", (event) => {
         if (!touchStart || event.pointerType === "mouse") return;
         const onCard = !!(event.target as Element).closest(".chapter__card");
-        const command = gestureToCommand(event.clientX - touchStart.x, event.clientY - touchStart.y, touchStart.interactive || onCard);
+        // Chapters where the scene itself takes drags or holds (sun, climb) keep touch for that.
+        const sceneInput = sections.get(controller.current)?.dataset.sceneInput === "true";
+        const command = gestureToCommand(event.clientX - touchStart.x, event.clientY - touchStart.y, touchStart.interactive || onCard || sceneInput);
         touchStart = null;
         if (command) void controller.run(command);
     });
 
+    const firstGesture = () => {
+        window.removeEventListener("pointerdown", firstGesture, true);
+        window.removeEventListener("keydown", firstGesture, true);
+        options.onFirstGesture?.();
+    };
+    window.addEventListener("pointerdown", firstGesture, true);
+    window.addEventListener("keydown", firstGesture, true);
+
+    // ── Trail sun ────────────────────────────────────────────────────────────
+    function onSunInput() {
+        if (!sunInput) return;
+        const section = sections.get("trail") as HTMLElement;
+        const p = Number(sunInput.value) / 100;
+        const from = { metres: Number(section.dataset.metres), year: Number(section.dataset.year) };
+        const to = { metres: Number(section.dataset.toMetres), year: Number(section.dataset.toYear) };
+        const reading = { metres: from.metres + (to.metres - from.metres) * p, year: from.year + (to.year - from.year) * p };
+        setReading(reading.metres, reading.year);
+        sunInput.setAttribute("aria-valuetext", String(Math.round(reading.year)));
+        options.onSun?.(p);
+    }
+    sunInput?.addEventListener("input", onSunInput);
+
+    // Dragging across the scene in the trail moves the sun too.
+    let drag: { x: number; value: number } | null = null;
+    root.addEventListener("pointerdown", (event) => {
+        if (controller.current !== "trail" || !sunInput || (event.target as Element).closest(`${INTERACTIVE}, .chapter__card`)) return;
+        drag = { x: event.clientX, value: Number(sunInput.value) };
+    });
+    window.addEventListener("pointermove", (event) => {
+        if (!drag || !sunInput) return;
+        sunInput.value = String(Math.round(Math.min(100, Math.max(0, drag.value + ((event.clientX - drag.x) / window.innerWidth) * 160))));
+        onSunInput();
+    });
+    window.addEventListener("pointerup", () => (drag = null));
+
+    // ── Wall climb ──────────────────────────────────────────────────────────
+    const CLIMB_SECONDS = 6;
+    const climbButton = root.querySelector<HTMLButtonElement>("[data-climb-button]");
+    const climbBar = root.querySelector<HTMLProgressElement>("[data-climb-progress]");
+    const wallEntries = [...(sections.get("wall")?.querySelectorAll<HTMLElement>("article.entry") ?? [])];
+    let climb = 0;
+    let holding = false;
+    let climbFrame = 0;
+    let climbLast = 0;
+
+    function showClimb() {
+        const section = sections.get("wall") as HTMLElement;
+        const from = { metres: Number(section.dataset.metres), year: Number(section.dataset.year) };
+        const to = { metres: Number(section.dataset.toMetres), year: Number(section.dataset.toYear) };
+        setReading(from.metres + (to.metres - from.metres) * climb, from.year + (to.year - from.year) * climb);
+        if (climbBar) climbBar.value = Math.round(climb * 100);
+        // Each entry on the wall is "reached" as the climber passes its share of the face.
+        wallEntries.forEach((el, i) => el.classList.toggle("is-reached", climb >= i / wallEntries.length));
+        options.onClimb?.(climb);
+    }
+    function resetClimb() {
+        holding = false;
+        climb = 0;
+        if (climbButton) climbButton.textContent = "Hold to climb";
+        climbButton?.classList.remove("is-holding");
+        showClimb();
+    }
+    function climbTick(now: number) {
+        if (!holding) return;
+        climb = Math.min(1, climb + (now - climbLast) / 1000 / CLIMB_SECONDS);
+        climbLast = now;
+        showClimb();
+        if (climb >= 1) {
+            stopClimb();
+            if (climbButton) climbButton.textContent = "On top";
+            setTimeout(() => {
+                if (controller.current === "wall") void controller.run({ type: "next" });
+            }, 600);
+            return;
+        }
+        climbFrame = requestAnimationFrame(climbTick);
+    }
+    function startClimb() {
+        if (holding || climb >= 1 || controller.current !== "wall") return;
+        holding = true;
+        climbButton?.classList.add("is-holding");
+        climbLast = performance.now();
+        climbFrame = requestAnimationFrame(climbTick);
+    }
+    function stopClimb() {
+        holding = false;
+        cancelAnimationFrame(climbFrame);
+        climbButton?.classList.remove("is-holding");
+    }
+    if (climbButton) {
+        climbButton.addEventListener("pointerdown", (event) => {
+            startClimb();
+            // Keep receiving the release even if the finger slides off the button.
+            try {
+                climbButton.setPointerCapture(event.pointerId);
+            } catch {
+                // Not an active pointer (synthetic events); pointerup on the button still stops the climb.
+            }
+        });
+        climbButton.addEventListener("pointerup", stopClimb);
+        climbButton.addEventListener("pointercancel", stopClimb);
+        climbButton.addEventListener("lostpointercapture", stopClimb);
+        climbButton.addEventListener("keydown", (event) => {
+            if (event.key !== " " && event.key !== "Enter") return;
+            event.preventDefault();
+            startClimb();
+        });
+        climbButton.addEventListener("keyup", (event) => {
+            if (event.key === " " || event.key === "Enter") stopClimb();
+        });
+        climbButton.addEventListener("blur", stopClimb);
+        // Holding is the interaction; a plain click (or assistive tech "activate") climbs a step.
+        climbButton.addEventListener("click", (event) => {
+            if (event.detail === 0 && !holding && climb < 1) {
+                climb = Math.min(1, climb + 0.2);
+                showClimb();
+            }
+        });
+    }
+
     // ── Milestone panel ─────────────────────────────────────────────────────
+    function openEntry(article: HTMLElement) {
+        const title = article.querySelector(".entry__open")?.textContent?.trim() ?? "";
+        q<HTMLElement>("[data-panel-title]").textContent = title;
+        q<HTMLElement>("[data-panel-meta]").innerHTML = (article.querySelector(".entry__meta") as HTMLElement).innerHTML;
+        const points = q<HTMLUListElement>("[data-panel-points]");
+        points.replaceChildren(...[...article.querySelectorAll(".entry__points li")].map((li) => li.cloneNode(true)));
+        points.hidden = points.children.length === 0;
+        panel.showModal();
+    }
     root.querySelectorAll<HTMLButtonElement>("[data-entry-open]").forEach((button) =>
+        button.addEventListener("click", () => openEntry(button.closest("article") as HTMLElement)),
+    );
+    markerButtons.forEach((button, id) =>
         button.addEventListener("click", () => {
-            const article = button.closest("article") as HTMLElement;
-            q<HTMLElement>("[data-panel-title]").textContent = button.textContent?.trim() ?? "";
-            q<HTMLElement>("[data-panel-meta]").innerHTML = (article.querySelector(".entry__meta") as HTMLElement).innerHTML;
-            const points = q<HTMLUListElement>("[data-panel-points]");
-            points.replaceChildren(...[...article.querySelectorAll(".entry__points li")].map((li) => li.cloneNode(true)));
-            points.hidden = points.children.length === 0;
-            panel.showModal();
+            const article = root.querySelector<HTMLElement>(`article[data-entry="${id}"]`);
+            if (article) openEntry(article);
         }),
     );
     panel.addEventListener("click", (event) => {
@@ -155,6 +342,16 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
 
     return {
         controller,
+        setMarkers(markers) {
+            const shown = new Set<string>();
+            for (const m of markers) {
+                const button = markerButtons.get(m.id);
+                if (!button || !m.visible) continue;
+                shown.add(m.id);
+                button.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, calc(-100% - 0.9rem))`;
+            }
+            markerButtons.forEach((button, id) => button.classList.toggle("is-shown", shown.has(id)));
+        },
         attachAudio(audio) {
             const renderMute = () => {
                 mute.setAttribute("aria-pressed", String(audio.muted));

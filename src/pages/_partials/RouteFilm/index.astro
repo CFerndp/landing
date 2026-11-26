@@ -16,6 +16,9 @@ const entryPlace = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.compa
 const entryPoints = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.items : e.item.details);
 const yearsLabel = (y: { from: number; to: number } | null) => (y === null ? "" : y.from === y.to ? `${y.from}` : `${y.from} – ${y.to}`);
 const first = journey.chapters[0];
+/** Short marker label: the company, or the degree level for education. */
+const markerLabel = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : e.item.degree.split("—")[0].trim());
+const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id === "trail").flatMap((c) => c.entries.map((e) => ({ chapter: c.id, entry: e })));
 ---
 
 <div class="film" data-film>
@@ -42,6 +45,9 @@ const first = journey.chapters[0];
                     data-title={chapter.title}
                     data-metres={chapter.altimeter.metres}
                     data-year={chapter.altimeter.year}
+                    data-scene-input={String(chapter.id === "trail" || chapter.id === "wall")}
+                    data-to-metres={chapter.altimeter.to?.metres}
+                    data-to-year={chapter.altimeter.to?.year}
                     aria-labelledby={`${chapter.id}-title`}
                 >
                     <div class="chapter__card">
@@ -66,6 +72,32 @@ const first = journey.chapters[0];
                                 </h2>
                                 <p class="chapter__years">{yearsLabel(chapter.years)}</p>
                                 <p class="chapter__lede">{chapter.lede}</p>
+                                {chapter.id === "trail" && chapter.altimeter.to && (
+                                    <label class="sun" data-sun hidden>
+                                        <span class="sun__label">Drag the sun to walk the years</span>
+                                        <input
+                                            class="sun__input"
+                                            type="range"
+                                            min="0"
+                                            max="100"
+                                            step="1"
+                                            value="0"
+                                            data-sun-input
+                                            aria-valuetext={String(chapter.altimeter.year)}
+                                        />
+                                    </label>
+                                )}
+                                {chapter.id === "wall" && (
+                                    <div class="climb" data-climb hidden>
+                                        <button class="climb__button" type="button" data-climb-button aria-describedby={`${chapter.id}-climb-help`}>
+                                            Hold to climb
+                                        </button>
+                                        <progress class="climb__progress" max="100" value="0" data-climb-progress aria-label="Climb progress" />
+                                        <p class="climb__help" id={`${chapter.id}-climb-help`}>
+                                            Press and hold, or hold Space or Enter. Let go to rest.
+                                        </p>
+                                    </div>
+                                )}
                             </>
                         )}
 
@@ -159,6 +191,16 @@ const first = journey.chapters[0];
             <button type="button" data-film-next>Next</button>
         </div>
     </footer>
+
+    <div class="film__markers" data-film-markers aria-hidden="true" hidden>
+        {
+            markerEntries.map(({ chapter, entry }) => (
+                <button class="marker" type="button" tabindex="-1" data-marker={entry.item.id} data-marker-chapter={chapter}>
+                    {markerLabel(entry)}
+                </button>
+            ))
+        }
+    </div>
 
     <p class="sr-only" aria-live="polite" data-film-announce></p>
 
@@ -408,6 +450,90 @@ const first = journey.chapters[0];
         cursor: default;
     }
 
+    .sun {
+        display: grid;
+        gap: 0.35rem;
+        margin-top: 1rem;
+        font-size: 0.9rem;
+        color: var(--gold);
+    }
+    .sun__input {
+        width: min(20rem, 100%);
+        accent-color: var(--gold);
+    }
+    .climb {
+        display: grid;
+        gap: 0.4rem;
+        justify-items: start;
+        margin-top: 1rem;
+    }
+    .climb__button {
+        font: inherit;
+        font-weight: 650;
+        color: var(--slate-deep);
+        background: var(--pink);
+        border: 0;
+        border-radius: 999px;
+        padding: 0.55rem 1.3rem;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        box-shadow: 0 0 24px color-mix(in srgb, var(--pink) 45%, transparent);
+    }
+    .climb__button.is-holding {
+        transform: scale(0.97);
+    }
+    .climb__progress {
+        width: min(20rem, 100%);
+        accent-color: var(--pink);
+    }
+    .climb__help {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--granite);
+    }
+    .entry.is-reached .entry__title {
+        color: var(--pink);
+    }
+    .film__markers {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+    }
+    .marker {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 0.2rem 0.6rem;
+        font: 600 0.75rem/1.2 var(--display);
+        color: var(--slate-deep);
+        background: color-mix(in srgb, var(--paper) 88%, transparent);
+        border: 0;
+        border-radius: 999px;
+        box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 50%, transparent);
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+    .marker::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 1px;
+        height: 0.9rem;
+        background: color-mix(in srgb, var(--paper) 70%, transparent);
+    }
+    .marker.is-shown {
+        opacity: 1;
+    }
+    .marker:hover {
+        background: var(--cyan);
+    }
+
     .panel {
         max-width: min(32rem, calc(100vw - 2rem));
         padding: 1.5rem;
@@ -457,8 +583,8 @@ const first = journey.chapters[0];
     }
     :global(.film-on) .film__glow {
         position: fixed;
-        left: 50%;
-        bottom: 22%;
+        left: 62%;
+        bottom: 30%;
         display: block;
         width: 16rem;
         height: 16rem;
@@ -519,17 +645,13 @@ const first = journey.chapters[0];
         pointer-events: auto;
     }
     :global(.film-on) #camp .chapter__card {
-        margin: 0 auto 8vh;
-        text-align: center;
+        margin-bottom: 4vh;
         background: none;
         backdrop-filter: none;
     }
-    .film--opening #camp .chapter__card {
+    :global(.film-on) .film--moving .chapter.is-current {
         opacity: 0;
-        transition: opacity 1.2s ease;
-    }
-    :global(.film-on) #camp .chapter__lede {
-        margin-inline: auto;
+        transition: opacity 0.4s ease;
     }
     :global(.film-on) .entry__points {
         display: none;

@@ -23,6 +23,8 @@ export interface Soundscape {
     readonly state: AudioContextState | "idle";
     /** Current RMS of one layer, for verification. */
     rms(layer: Layer): number;
+    /** Current gain of one layer (0 before the first gesture). */
+    gain(layer: Layer): number;
     dispose(): void;
 }
 
@@ -235,6 +237,9 @@ export function createSoundscape(): Soundscape {
         get state() {
             return ctx ? ctx.state : "idle";
         },
+        gain(layer) {
+            return gains.get(layer)?.gain.value ?? 0;
+        },
         rms(layer) {
             const analyser = analysers.get(layer);
             if (!analyser) return 0;
@@ -253,9 +258,3 @@ export function createSoundscape(): Soundscape {
     };
     return soundscape;
 }
-
-/** Chapter mixes used by the spike; the film defines its own in `journey.ts` later. */
-export const MIXES = {
-    camp: { fire: 0.55, insects: 0.45, wind: 0.08, birds: 0 },
-    dawn: { fire: 0.1, insects: 0, wind: 0.35, birds: 0.5 },
-} satisfies Record<string, Mix>;
