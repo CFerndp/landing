@@ -15,6 +15,8 @@ export interface FilmMarker {
     lit?: boolean;
     /** A companion light travelling with the climber. */
     companion?: boolean;
+    /** A named peak label. */
+    peak?: boolean;
 }
 
 interface RuntimeCopy {
@@ -83,6 +85,9 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const next = q<HTMLButtonElement>("[data-film-next]");
     const metres = q<HTMLElement>("[data-altimeter-metres]");
     const year = q<HTMLElement>("[data-altimeter-year]");
+    const placeLink = q<HTMLAnchorElement>("[data-place-link]");
+    const placeName = q<HTMLElement>("[data-place-name]");
+    const placeRegion = q<HTMLElement>("[data-place-region]");
     const announce = q<HTMLElement>("[data-film-announce]");
     const panel = q<HTMLDialogElement>("[data-film-panel]");
     const mute = q<HTMLButtonElement>("[data-film-mute]");
@@ -93,6 +98,8 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const markerButtons = new Map<string, HTMLElement>();
     const companionLabels = new Map<string, HTMLElement>();
     root.querySelectorAll<HTMLElement>("[data-companion]").forEach((el) => companionLabels.set(el.dataset.companion as string, el));
+    const peakLabels = new Map<string, HTMLElement>();
+    root.querySelectorAll<HTMLElement>("[data-peak]").forEach((el) => peakLabels.set(el.dataset.peak as string, el));
     const joined = new Set<string>();
     let travelled = false;
     /** Camps only announce themselves once the visitor has moved the sun. */
@@ -167,6 +174,15 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         const title = section.dataset.title ?? change.to;
         document.title = index === 0 ? servedTitle : `${title} — ${words.name}`;
         setAltimeter(Number(section.dataset.metres), Number(section.dataset.year));
+        if (section.dataset.place) {
+            // "El Yelmo, La Pedriza": phones show only the first part.
+            const [name, ...region] = section.dataset.place.split(", ");
+            placeName.textContent = name;
+            placeRegion.textContent = region.length ? `, ${region.join(", ")}` : "";
+            placeLink.href = section.dataset.placeUrl ?? placeLink.href;
+            placeLink.setAttribute("aria-label", section.dataset.placeAbout ?? "");
+            placeLink.title = section.dataset.placeAbout ?? "";
+        }
         if (change.from !== null) travelled = true;
         if (change.from !== null) announce.textContent = fill(words.announceChapter, { n: index + 1, total: ids.length, title });
         if (panel.open) panel.close();
@@ -440,12 +456,25 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
             const card = sections.get(controller.current)?.querySelector(".chapter__card")?.getBoundingClientRect();
             const topBar = (root.querySelector(".film__bar--top") as HTMLElement).getBoundingClientRect().bottom;
             const beat = sections.get(controller.current)?.querySelector(".chapter__beat")?.getBoundingClientRect();
-            const blocked = (x: number, y: number) =>
-                y - 24 < topBar ||
-                (!!beat && beat.width > 0 && x > beat.left - 60 && x < beat.right + 60 && y > beat.top && y < beat.bottom + 30) || (!!card && card.width > 0 && x > card.left - 8 && x < card.right + 8 && y > card.top - 8 && y < card.bottom + 30);
-            markers = markers.map((m) => (m.visible && blocked(m.x, m.y) ? { ...m, visible: false } : m));
+            const overText = (x: number, y: number) =>
+                (!!beat && beat.width > 0 && x > beat.left - 60 && x < beat.right + 60 && y > beat.top && y < beat.bottom + 30) ||
+                (!!card && card.width > 0 && x > card.left - 8 && x < card.right + 8 && y > card.top - 8 && y < card.bottom + 30);
+            const blocked = (x: number, y: number) => y - 24 < topBar || overText(x, y);
+            // A peak just under the top bar keeps its label, hung below the summit instead.
+            const peakBlocked = (x: number, y: number) => y < topBar + 4 || overText(x, y);
+            markers = markers.map((m) => (m.visible && (m.peak ? peakBlocked(m.x, m.y) : blocked(m.x, m.y)) ? { ...m, visible: false } : m));
             const companionsShown = new Set<string>();
+            const peaksShown = new Set<string>();
             for (const m of markers) {
+                if (m.peak) {
+                    const label = peakLabels.get(m.id);
+                    if (!label || !m.visible) continue;
+                    peaksShown.add(m.id);
+                    const below = m.y - 32 < topBar;
+                    label.classList.toggle("is-below", below);
+                    label.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, ${below ? "0" : "-100%"})`;
+                    continue;
+                }
                 if (m.companion) {
                     const label = companionLabels.get(m.id);
                     if (!label || !m.visible) continue;
@@ -472,6 +501,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
             }
             markerButtons.forEach((button, id) => button.classList.toggle("is-shown", shown.has(id)));
             companionLabels.forEach((label, id) => label.classList.toggle("is-shown", companionsShown.has(id)));
+            peakLabels.forEach((label, id) => label.classList.toggle("is-shown", peaksShown.has(id)));
         },
         attachAudio(audio) {
             const renderMute = () => {

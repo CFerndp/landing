@@ -1,7 +1,7 @@
 import * as THREE from "three/webgpu";
 import type { ChapterId } from "../../data/journey";
 import type { ChapterChange } from "./controller";
-import { createTerrain, LANDMARKS } from "./terrain";
+import { createTerrain, LANDMARKS, PEAKS } from "./terrain";
 import { buildBoulders, buildTerrainGeometry } from "./world";
 import { createGraniteMaterial, createTerrainMaterial } from "./materials";
 import { createAtmosphere, mixLight, type LightState } from "./atmosphere";
@@ -31,6 +31,8 @@ export interface ScreenMarker {
     visible: boolean;
     lit?: boolean;
     companion?: boolean;
+    /** A named peak: a quiet label, not a button. */
+    peak?: boolean;
 }
 
 /** First year of an entry's date ("2019 — Present" → 2019). */
@@ -474,6 +476,9 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     };
     document.addEventListener("visibilitychange", onVisibility);
 
+    // Peak labels sit just above each summit, in every chapter.
+    const peakTops = PEAKS.map((p) => ({ id: `peak-${p.id}`, position: new THREE.Vector3(p.x, terrain.heightAt(p.x, p.z) + 0.6, p.z) }));
+
     const projected = new THREE.Vector3();
     function emitMarkers() {
         if (!options.onMarkers) return;
@@ -488,8 +493,19 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
                 visible: c.shown > 0.5 && projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.9,
             };
         });
+        const peakMarkers: ScreenMarker[] = peakTops.map((p) => {
+            projected.copy(p.position).project(camera);
+            return {
+                id: p.id,
+                peak: true,
+                x: (projected.x * 0.5 + 0.5) * window.innerWidth,
+                y: (1 - (projected.y * 0.5 + 0.5)) * window.innerHeight,
+                // On the summit the climber stands on Peñalara: the altimeter already says so.
+                visible: !(current === "summit" && p.id === "peak-penalara") && projected.z < 1 && Math.abs(projected.x) < 0.9 && Math.abs(projected.y) < 0.92,
+            };
+        });
         options.onMarkers(
-            [...companionMarkers, ...list.map((m, i) => {
+            [...peakMarkers, ...companionMarkers, ...list.map((m, i) => {
                 projected.copy(m.position).project(camera);
                 return {
                     id: m.id,

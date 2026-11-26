@@ -181,3 +181,18 @@ Every experience and education entry SHALL show its organisation's logo in the f
 
 - **WHEN** an entry has no logo file
 - **THEN** a monogram of its name is shown in the same place
+
+### Requirement: Where the route is
+
+The film SHALL say where it takes place: a place indicator next to the altimeter (La Pedriza, El Yelmo on the wall, Peñalara on the summit) that links to an encyclopedia page about that place in the film's language, and labels with the real name and elevation of the named peaks in view (El Yelmo, Siete Picos, La Maliciosa, Peñalara).
+
+#### Scenario: Place indicator
+
+- **WHEN** the visitor reaches a chapter
+- **THEN** the place next to the altimeter names where that chapter stands, and selecting it opens a page about the place in a new tab
+
+#### Scenario: Peak labels
+
+- **WHEN** a named peak is in view and not under the chapter text or the top bar
+- **THEN** its name and elevation float over its summit, and the peak the climber stands on is not labelled
+

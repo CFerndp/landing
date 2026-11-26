@@ -9,6 +9,7 @@ import { journeyCopy, type Locale } from "../../../data/journeyCopy";
 import { profile } from "../../../data/profile";
 import { contact } from "../../../data/contact";
 import { logos, monogram } from "../../../data/logos";
+import { PEAKS } from "../../../scripts/journey/terrain";
 
 interface Props {
     locale?: Locale;
@@ -61,6 +62,12 @@ const runtimeCopy = {
     joins: t.joins,
     name: profile.name,
 };
+/** Where each chapter stands, for the place link next to the altimeter. */
+const placeOf = (id: string) => {
+    const name = id === "wall" ? t.placeWall : id === "summit" ? t.placeSummit : t.place;
+    return { name, url: id === "summit" ? t.placeSummitUrl : t.placeUrl, about: t.placeAbout.replace("{place}", name) };
+};
+const firstPlace = placeOf(journey.chapters[0].id);
 ---
 
 <div class="film" data-film data-locale={locale}>
@@ -98,6 +105,9 @@ const runtimeCopy = {
                         data-title={words.title}
                         data-metres={chapter.altimeter.metres}
                         data-year={chapter.altimeter.year}
+                        data-place={placeOf(chapter.id).name}
+                        data-place-url={placeOf(chapter.id).url}
+                        data-place-about={placeOf(chapter.id).about}
                         data-scene-input={String(chapter.id === "trail" || chapter.id === "wall")}
                         data-to-metres={chapter.altimeter.to?.metres}
                         data-to-year={chapter.altimeter.to?.year}
@@ -258,6 +268,10 @@ const runtimeCopy = {
         <p class="altimeter" aria-label={t.altimeter}>
             <span class="altimeter__value" data-altimeter-metres>{first.altimeter.metres.toLocaleString("en-US")}</span><span class="altimeter__unit">m</span>
             <span class="altimeter__value" data-altimeter-year>{first.altimeter.year}</span>
+            <a class="place" data-place-link href={firstPlace.url} target="_blank" rel="noopener" hreflang={locale} aria-label={firstPlace.about} title={firstPlace.about}>
+                <svg class="place__pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 0 0-6-6zm0 8.5A2.5 2.5 0 1 1 6 3.5a2.5 2.5 0 0 1 0 5z" /></svg>
+                <span class="place__name" data-place-name>{firstPlace.name.split(", ")[0]}</span><span class="place__region" data-place-region>, {firstPlace.name.split(", ")[1]}</span>
+            </a>
         </p>
         <nav class="progress" aria-label={t.chapters}>
             <ol>
@@ -296,6 +310,16 @@ const runtimeCopy = {
                         !badge(entry).src && <span class="marker__text">{markerLabel(entry)}</span>
                     )}
                 </button>
+            ))
+        }
+    </div>
+
+    <div class="film__peaks" aria-hidden="true">
+        {
+            PEAKS.map((peak) => (
+                <span class="peak" data-peak={`peak-${peak.id}`}>
+                    {peak.name} <span class="peak__metres">{peak.metres.toLocaleString(locale === "es" ? "es-ES" : "en-US")} m</span>
+                </span>
             ))
         }
     </div>
@@ -979,8 +1003,17 @@ const runtimeCopy = {
         opacity: 1;
         transform: translate(-50%, 0);
     }
-    .film__companions {
+    .film__companions,
+    .film__peaks {
         display: none;
+    }
+    :global(.film-on) .film__peaks {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: block;
+        pointer-events: none;
+        overflow: hidden;
     }
     :global(.film-on) .film__companions {
         position: fixed;
@@ -1003,6 +1036,76 @@ const runtimeCopy = {
     }
     .companion.is-shown {
         opacity: 1;
+    }
+    /* Named peaks: quiet map lettering over the summits, never in the way. */
+    .peak {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding-bottom: 0.9rem;
+        font: 600 0.8rem/1.1 var(--display);
+        letter-spacing: 0.02em;
+        color: var(--paper);
+        text-shadow: 0 1px 6px rgba(10, 14, 26, 0.9);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+        pointer-events: none;
+    }
+    /* A short tick down to the summit. */
+    .peak::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: 0.15rem;
+        width: 1px;
+        height: 0.6rem;
+        background: currentColor;
+        opacity: 0.6;
+    }
+    .peak.is-below {
+        padding: 0.9rem 0 0;
+    }
+    .peak.is-below::after {
+        top: 0.15rem;
+        bottom: auto;
+    }
+    .peak__metres {
+        font: 400 0.65rem/1 var(--mono);
+        opacity: 0.7;
+    }
+    .peak.is-shown {
+        opacity: 0.85;
+    }
+    .place {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-left: 0.9rem;
+        color: inherit;
+        font: 400 0.75rem/1 var(--mono);
+        text-decoration: none;
+        opacity: 0.75;
+    }
+    .place:hover,
+    .place:focus-visible {
+        opacity: 1;
+        color: var(--cyan);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    @media (max-width: 640px) {
+        .place {
+            margin-left: 0.5rem;
+        }
+        .place__region {
+            display: none;
+        }
+    }
+    .place__pin {
+        width: 0.65rem;
+        height: 0.85rem;
+        fill: currentColor;
     }
     .companion--cyan {
         background: var(--cyan);

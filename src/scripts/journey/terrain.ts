@@ -32,6 +32,20 @@ export const LANDMARKS = {
     camp: { x: 4, z: 44 },
 } as const;
 
+/** Named peaks labelled in the film, with their real elevations; `x`/`z` point at the top of each landmark. */
+export const PEAKS = [
+    { id: "yelmo", name: "El Yelmo", metres: 1717, x: LANDMARKS.yelmo.x, z: LANDMARKS.yelmo.z },
+    {
+        id: "siete-picos",
+        name: "Siete Picos",
+        metres: 2138,
+        x: (LANDMARKS.sietePicos.from.x + LANDMARKS.sietePicos.to.x) / 2,
+        z: (LANDMARKS.sietePicos.from.z + LANDMARKS.sietePicos.to.z) / 2,
+    },
+    { id: "maliciosa", name: "La Maliciosa", metres: 2227, x: LANDMARKS.maliciosa.x, z: LANDMARKS.maliciosa.z },
+    { id: "penalara", name: "Peñalara", metres: 2428, x: LANDMARKS.penalara.x, z: LANDMARKS.penalara.z },
+] as const;
+
 // ── Seeded noise ───────────────────────────────────────────────────────────────
 
 function hash2(ix: number, iz: number, seed: number): number {

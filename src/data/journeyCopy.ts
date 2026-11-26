@@ -77,6 +77,14 @@ export interface FilmCopy {
         joins: string;
         /** Replaces "Present" in dates. */
         present: string;
+        /** Where the film takes place, next to the altimeter; the wall and the summit name their peak. */
+        place: string;
+        placeWall: string;
+        placeSummit: string;
+        /** Accessible name of the place link (`{place}` is replaced), and where each place links to. */
+        placeAbout: string;
+        placeUrl: string;
+        placeSummitUrl: string;
     };
     chapters: Record<ChapterId, ChapterCopy>;
     entries: Record<string, EntryCopy>;
@@ -122,6 +130,12 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             readAsTextShort: "Text",
             nextSummit: "Next summit? Let's talk",
             otherLanguageShort: "ES",
+            place: "La Pedriza, Sierra de Guadarrama",
+            placeWall: "El Yelmo, La Pedriza",
+            placeSummit: "Peñalara, Sierra de Guadarrama",
+            placeAbout: "{place} on Wikipedia (opens in a new tab)",
+            placeUrl: "https://en.wikipedia.org/wiki/La_Pedriza",
+            placeSummitUrl: "https://en.wikipedia.org/wiki/Pe%C3%B1alara",
         },
         chapters: {
             camp: {
@@ -250,6 +264,12 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             readAsTextShort: "Texto",
             nextSummit: "¿Próxima cumbre? Hablemos",
             otherLanguageShort: "EN",
+            place: "La Pedriza, Sierra de Guadarrama",
+            placeWall: "El Yelmo, La Pedriza",
+            placeSummit: "Peñalara, Sierra de Guadarrama",
+            placeAbout: "{place} en Wikipedia (se abre en otra pestaña)",
+            placeUrl: "https://es.wikipedia.org/wiki/La_Pedriza",
+            placeSummitUrl: "https://es.wikipedia.org/wiki/Pe%C3%B1alara",
         },
         chapters: {
             camp: {

@@ -85,6 +85,8 @@
 
 - [x] 4.19 Bring the climbing-wall backdrop from `feat/blacklight-route` to `/cv`: one hold per experience card, left column with the wall on the right from 1240 px, ambient behind a veil below that (no tags, faint rope), and the navbar switching to the menu button under 900 px. Verify: `/cv` at 390, 820, 1024 and 2500 px with no horizontal scroll and all nav links reachable.
 
+- [x] 4.20 Say where the film is: a place link next to the altimeter (La Pedriza / El Yelmo / Peñalara, to Wikipedia in the film's language) and labels with the real name and elevation of El Yelmo, Siete Picos, La Maliciosa and Peñalara. Verify: labels in the valley, trail and summit shots, none on the summit under the climber, and the short place name on a 390 px screen.
+
 ## 5. Resilience
 
 - [x] 5.1 Choose the version per device in three stages (design § 19): head signals, a GPU probe before any three.js download, and the frame-time check while running. Replaces the in-film quality step-down. Verify: Vitest for `decideView`, `gpuVerdict`, `frameVerdict` and the shipped head script; on the production build `?view=text` requests no three.js, `?view=wall` no film chunk, and each takes one navigation.
