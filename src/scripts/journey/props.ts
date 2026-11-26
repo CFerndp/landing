@@ -366,3 +366,71 @@ export function buildSummitFlag(terrain: Terrain) {
 
     return { group, marker: { id: "", position: new THREE.Vector3(x, ground + 5.2, z) } };
 }
+
+// ── Beyond the summit ────────────────────────────────────────────────────────
+
+/**
+ * Higher peaks rising out of the cloud sea beyond Peñalara, and the route going on towards
+ * the tallest: the summit is a viewpoint, not the end. `amount` fades it all in (summit only).
+ */
+export function buildFuture(from: THREE.Vector3, toward: THREE.Vector2) {
+    const amount = uniform(0);
+    const dir = new THREE.Vector2(toward.x - from.x, toward.y - from.z).normalize();
+    const side = new THREE.Vector2(-dir.y, dir.x);
+    const at = (along: number, across: number) => new THREE.Vector2(from.x + dir.x * along + side.x * across, from.z + dir.y * along + side.y * across);
+    const random = rng(2042);
+
+    const material = new THREE.MeshStandardNodeMaterial({ transparent: true, fog: false, flatShading: true, roughness: 1 });
+    const h = positionLocal.y.add(0.5);
+    // Hazy violet at the base, lit pink higher up, snow on the tops.
+    material.colorNode = mix(mix(color("#5f5577"), color(PALETTE.alpenglow), smoothstep(0.35, 0.8, h)), color("#fff4ef"), smoothstep(0.82, 0.9, h));
+    material.emissiveNode = color("#3a2f4f").mul(0.5);
+    material.opacityNode = amount;
+
+    const group = new THREE.Group();
+    const peaks = [
+        { along: 330, across: 10, height: 120, radius: 70 },
+        { along: 380, across: -110, height: 96, radius: 60 },
+        { along: 300, across: 120, height: 88, radius: 55 },
+        { along: 420, across: 60, height: 104, radius: 65 },
+    ];
+    for (const p of peaks) {
+        const geometry = new THREE.ConeGeometry(1, 1, 9, 4);
+        const pos = geometry.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+            const y = pos.getY(i);
+            if (y > 0.49) continue;
+            const k = 1 + (random() - 0.5) * 0.35;
+            pos.setXYZ(i, pos.getX(i) * k, y + (random() - 0.5) * 0.06, pos.getZ(i) * k);
+        }
+        geometry.computeVertexNormals();
+        const mesh = new THREE.Mesh(geometry, material);
+        const c = at(p.along, p.across);
+        mesh.scale.set(p.radius, p.height, p.radius);
+        mesh.position.set(c.x, p.height / 2, c.y);
+        mesh.rotation.y = random() * 6;
+        group.add(mesh);
+    }
+
+    // The route goes on: a dashed arc from the flag over the clouds to the highest peak.
+    const main = peaks[0];
+    const top = at(main.along, main.across);
+    const end = new THREE.Vector3(top.x, main.height + 3, top.y);
+    // It leaves the summit a little ahead of the flag and skims low over the clouds.
+    const start = from.clone().add(new THREE.Vector3(dir.x * 8, -1, dir.y * 8));
+    const mid = start.clone().lerp(end, 0.45).setY(Math.max(start.y, end.y) * 0.75);
+    const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+    const pathMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+    const along = uv().x.mul(60);
+    pathMaterial.colorNode = color(PALETTE.headlampCyan);
+    pathMaterial.opacityNode = smoothstep(0.25, 0.55, fract(along.sub(time.mul(0.5)))).mul(amount).mul(uv().x.mul(0.6).oneMinus());
+    const path = new THREE.Mesh(new THREE.TubeGeometry(curve, 200, 0.22, 5, false), pathMaterial);
+    group.add(path);
+
+    return {
+        group,
+        amount,
+        /** Where the "next summit" marker floats. */
+        marker: end.clone().add(new THREE.Vector3(0, 2, 0)),
+    };
+}

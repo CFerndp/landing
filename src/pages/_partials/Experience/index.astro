@@ -2,6 +2,7 @@
 import { experience } from "../../../data/experience";
 import SectionTitle from "../../../components/atoms/SectionTitle/index.astro";
 import TimelineItem from "../../../components/molecules/TimelineItem/index.astro";
+import { logos } from "../../../data/logos";
 ---
 
 <section id="experience">
@@ -16,6 +17,7 @@ import TimelineItem from "../../../components/molecules/TimelineItem/index.astro
                         role={item.role}
                         company={item.company}
                         items={item.items}
+                        logo={logos[item.id]?.src}
                     />
                 </div>
             ))

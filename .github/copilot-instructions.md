@@ -195,6 +195,7 @@ All typed site content lives here. Components never hardcode data — they alway
 | `experience.ts`    | Work history entries (each with a stable `id`) |
 | `education.ts`     | Education entries (each with a stable `id`)   |
 | `journey.ts`       | The Route: chapters, altimeter values and which entry goes in which chapter |
+| `logos.ts`         | Logo file, source and terms per experience / education id (files in `public/logos/`); entries without one get a monogram |
 | `journeyCopy.ts`   | The Route's words in English and Spanish: UI strings, chapter beats and ledes, entry headlines and stories |
 | `skills.ts`        | Skill categories and tags                     |
 | `contact.ts`       | Contact links                                 |
@@ -207,8 +208,9 @@ The home film tells the career in five chapters: `camp`, `valley`, `trail`, `wal
 **To add an entry:**
 1. Add it to `experience.ts` or `education.ts` with a new, unique kebab-case `id`.
 2. Add `exp("<id>")` or `edu("<id>")` to the `entries` of the chapter it belongs to in `journey.ts` (by years: valley 2011–2018, trail 2018–2023, wall 2024–2026, summit = current role).
-3. Add its `headline` and `story` under `entries` in `journeyCopy.ts`, in **both** `en` and `es`. Keep stories factual: adapt the CV, don't invent figures.
-4. Run `npm test` and `npm run build`. They fail with a message naming the entry if step 2 or 3 is missing.
+3. Optionally add its logo to `public/logos/` and `logos.ts` (SVG or WebP, light-background friendly, with its source and terms; check SVGs have no scripts or external references).
+4. Add its `headline` and `story` under `entries` in `journeyCopy.ts`, in **both** `en` and `es`. Keep stories factual: adapt the CV, don't invent figures.
+5. Run `npm test` and `npm run build`. They fail with a message naming the entry if step 2 or 4 is missing.
 
 The film page shell is `src/layouts/FilmLayout/` (language redirect, metadata, `hreflang`, scene boot), used once per language. The sound is all synthesised: `audio.ts` (nature layers) and `music.ts` (generative pads and bells; each shot in `shots.ts` sets its key and intensity). Never add audio files.
 

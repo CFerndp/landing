@@ -68,6 +68,8 @@ export interface FilmCopy {
         otherLanguage: string;
         /** Short prompt next to the "Read as text" button for visitors who want less interaction. */
         plainHint: string;
+        /** Label over the higher peak beyond the summit; links to email. */
+        nextSummit: string;
         /** Short labels for narrow screens. */
         readAsTextShort: string;
         otherLanguageShort: string;
@@ -118,6 +120,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             present: "Present",
             joins: "{name} joins the climb",
             readAsTextShort: "Text",
+            nextSummit: "Next summit? Let's talk",
             otherLanguageShort: "ES",
         },
         chapters: {
@@ -143,8 +146,8 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             },
             summit: {
                 title: "The summit",
-                beat: "Staff Engineer at GoodHabitz. Still climbing.",
-                lede: "Today I'm a Staff Engineer at GoodHabitz. Freelance work and teaching are still on the rope with me. If you want to talk, sign the register.",
+                beat: "Staff Engineer at GoodHabitz. Not the last summit.",
+                lede: "Today I'm a Staff Engineer at GoodHabitz, with freelance work and teaching still on the rope. From up here the route goes on: there are higher peaks beyond the clouds. Want to plan the next one together? Sign the register.",
             },
         },
         entries: {
@@ -245,6 +248,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             present: "Actualidad",
             joins: "{name} se une a la ruta",
             readAsTextShort: "Texto",
+            nextSummit: "¿Próxima cumbre? Hablemos",
             otherLanguageShort: "EN",
         },
         chapters: {
@@ -270,8 +274,8 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             },
             summit: {
                 title: "La cumbre",
-                beat: "Staff Engineer en GoodHabitz. Sigo subiendo.",
-                lede: "Hoy soy Staff Engineer en GoodHabitz. El freelance y la docencia siguen en la cuerda conmigo. Si quieres hablar, firma el buzón.",
+                beat: "Staff Engineer en GoodHabitz. No es la última cumbre.",
+                lede: "Hoy soy Staff Engineer en GoodHabitz, con el freelance y la docencia aún en la cuerda. Desde aquí arriba la ruta sigue: hay cumbres más altas detrás de las nubes. ¿Planeamos juntos la siguiente? Firma el buzón.",
             },
         },
         entries: {

@@ -8,6 +8,7 @@ import { journey, type ResolvedEntry } from "../../../data/journey";
 import { journeyCopy, type Locale } from "../../../data/journeyCopy";
 import { profile } from "../../../data/profile";
 import { contact } from "../../../data/contact";
+import { logos, monogram } from "../../../data/logos";
 
 interface Props {
     locale?: Locale;
@@ -29,6 +30,11 @@ const CV_PDF = "/cv_cristian_fernandez.pdf";
 const entryTitle = (e: ResolvedEntry) => copy.entries[e.item.id].role ?? (e.kind === "experience" ? e.item.role : e.item.degree);
 const entryPlace = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : e.item.school);
 const entryPoints = (e: ResolvedEntry) => copy.entries[e.item.id].points ?? (e.kind === "experience" ? e.item.items : e.item.details);
+/** The entry's logo, or a monogram when there is none. */
+const badge = (e: ResolvedEntry) => {
+    const logo = logos[e.item.id];
+    return logo ? { src: logo.src, text: "" } : { src: "", text: monogram(e.item.id === "freelance" ? "Freelance" : entryPlace(e)) };
+};
 const entryDate = (e: ResolvedEntry) => e.item.date.replace(/present/i, t.present);
 const yearsLabel = (y: { from: number; to: number } | null) => (y === null ? "" : y.from === y.to ? `${y.from}` : `${y.from} – ${y.to}`);
 const first = journey.chapters[0];
@@ -146,6 +152,9 @@ const runtimeCopy = {
                                         return (
                                             <li>
                                                 <article class="entry" data-entry={entry.item.id} data-headline={story.headline}>
+                                                    <span class="logo-plate logo-plate--small" aria-hidden="true">
+                                                        {badge(entry).src ? <img src={badge(entry).src} alt="" loading="lazy" decoding="async" /> : <span class="logo-plate__mono">{badge(entry).text}</span>}
+                                                    </span>
                                                     <h3 class="entry__title">
                                                         <button class="entry__open" type="button" data-entry-open aria-haspopup="dialog" disabled>
                                                             {entryTitle(entry)}
@@ -271,16 +280,20 @@ const runtimeCopy = {
     </footer>
 
     <div class="film__markers" data-film-markers aria-hidden="true" hidden>
+        <a class="marker marker--future" tabindex="-1" data-marker="next-summit" href={contact.find((c) => c.label === "Email")?.value ?? "#contact-register"}>
+            {t.nextSummit}
+        </a>
         {
             markerEntries.map(({ chapter, entry }) => (
                 <button class:list={["marker", { "marker--summit": chapter === "summit" }]} type="button" tabindex="-1" data-marker={entry.item.id} data-marker-chapter={chapter}>
+                    <span class="logo-plate" aria-hidden="true">
+                        {badge(entry).src ? <img src={badge(entry).src} alt="" decoding="async" /> : <span class="logo-plate__mono">{badge(entry).text}</span>}
+                    </span>
                     {chapter === "summit" ? (
-                        <>
-                            <span class="marker__role">{entryTitle(entry)}</span>
-                            <span class="marker__place">{entryPlace(entry)}</span>
-                        </>
+                        <span class="marker__role">{entryTitle(entry)}</span>
                     ) : (
-                        markerLabel(entry)
+                        // The logo names the place; only monograms need the name beside them.
+                        !badge(entry).src && <span class="marker__text">{markerLabel(entry)}</span>
                     )}
                 </button>
             ))
@@ -301,6 +314,7 @@ const runtimeCopy = {
     <p class="sr-only" aria-live="polite" data-film-announce></p>
 
     <dialog class="panel" data-film-panel aria-labelledby="panel-title">
+        <div class="logo-plate logo-plate--large" data-panel-logo aria-hidden="true"></div>
         <p class="panel__headline" data-panel-headline></p>
         <h3 id="panel-title" data-panel-title></h3>
         <p class="entry__meta" data-panel-meta></p>
@@ -996,10 +1010,73 @@ const runtimeCopy = {
     .companion--gold {
         background: var(--gold);
     }
+    /* Logos sit on a small light plate, like a trail sign, so every brand reads on the dark scene. */
+    .logo-plate {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        height: 1.5rem;
+        min-width: 1.5rem;
+        max-width: 5.5rem;
+        padding: 0.2rem 0.4rem;
+        background: #f4f2ee;
+        border-radius: 6px;
+    }
+    .logo-plate img {
+        display: block;
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+    }
+    .logo-plate__mono {
+        font: 750 0.72rem/1 var(--display);
+        letter-spacing: 0.04em;
+        color: var(--slate-deep);
+    }
+    .logo-plate--small {
+        height: 1.35rem;
+        max-width: 4.6rem;
+        margin-bottom: 0.3rem;
+    }
+    .logo-plate--large {
+        height: 2.6rem;
+        max-width: 11rem;
+        margin-bottom: 0.9rem;
+        padding: 0.4rem 0.7rem;
+    }
+    .logo-plate--large:empty {
+        display: none;
+    }
+    .marker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+    }
+    .marker:not(:has(.marker__text, .marker__role)) {
+        padding: 0.2rem;
+    }
+    .marker .logo-plate {
+        height: 1.35rem;
+        max-width: 4.2rem;
+        border-radius: 999px;
+        padding: 0.15rem 0.45rem;
+    }
+    .marker--future {
+        padding: 0.35rem 0.9rem;
+        font-size: 0.85rem;
+        text-decoration: none;
+        color: var(--slate-deep);
+        background: var(--cyan);
+        box-shadow: 0 0 26px color-mix(in srgb, var(--cyan) 65%, transparent);
+    }
+    .marker--future::after {
+        background: var(--cyan);
+    }
     .marker--summit {
-        display: grid;
-        padding: 0.45rem 1rem;
-        text-align: center;
+        display: inline-flex;
+        padding: 0.35rem 1rem 0.35rem 0.35rem;
         color: var(--slate-deep);
         background: var(--paper);
         box-shadow: 0 0 30px color-mix(in srgb, var(--pink) 70%, transparent);
@@ -1008,10 +1085,9 @@ const runtimeCopy = {
         font-size: 1.05rem;
         font-weight: 750;
     }
-    .marker__place {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: var(--pink);
+    .marker--summit .logo-plate {
+        height: 1.9rem;
+        max-width: 7rem;
     }
     .marker.is-lit {
         background: var(--gold);

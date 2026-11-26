@@ -2,6 +2,7 @@
 import { education } from "../../../data/education";
 import SectionTitle from "../../../components/atoms/SectionTitle/index.astro";
 import EducationCard from "../../../components/molecules/EducationCard/index.astro";
+import { logos } from "../../../data/logos";
 ---
 
 <section id="education">
@@ -16,6 +17,7 @@ import EducationCard from "../../../components/molecules/EducationCard/index.ast
                         degree={item.degree}
                         school={item.school}
                         details={item.details}
+                        logo={logos[item.id]?.src}
                     />
                 </div>
             ))

@@ -9,7 +9,7 @@ import { createCamp } from "./camp";
 import { createPost } from "./post";
 import { createSoundscape, type Soundscape } from "./audio";
 import { createShots, LIGHT, type Shot, type Vec3 } from "./shots";
-import { buildAurora, buildCairns, buildClimber, buildCloudSea, buildSummitFlag, buildForest, buildRiver, buildRoutePath, buildTrailCamps, type Marker } from "./props";
+import { buildAurora, buildCairns, buildClimber, buildCloudSea, buildFuture, buildSummitFlag, buildForest, buildRiver, buildRoutePath, buildTrailCamps, type Marker } from "./props";
 import { buildRoute, CAIRN_SPOTS, REST_S, TRAIL_SPOTS, trailSunToS } from "./route";
 import { PALETTE } from "./palette";
 import { journey } from "../../data/journey";
@@ -212,10 +212,13 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     scene.add(flag.group);
     // The summit marker names the current role (the summit chapter's only entry).
     const summitEntry = entriesOf("summit")[0];
+    const [fx, fy, fz] = route.pointAt(REST_S.summit);
+    const future = buildFuture(new THREE.Vector3(fx, fy, fz), new THREE.Vector2(shots.summit.target[0], shots.summit.target[2]));
+    scene.add(future.group);
     const markersByChapter: Partial<Record<ChapterId, Marker[]>> = {
         valley: cairns.markers,
         trail: trailCamps.markers,
-        summit: summitEntry ? [{ ...flag.marker, id: summitEntry.id }] : [],
+        summit: [...(summitEntry ? [{ ...flag.marker, id: summitEntry.id }] : []), { id: "next-summit", position: future.marker }],
     };
     const campGround = terrain.heightAt(LANDMARKS.camp.x, LANDMARKS.camp.z);
     const atmosphere = createAtmosphere(scene, renderer);
@@ -277,6 +280,9 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         }
         uniforms.rise.value = view.rise;
         cloudSea.amount.value = view.clouds;
+        // The peaks beyond only show with the summit's sea of clouds.
+        future.amount.value = view.clouds;
+        future.group.visible = view.clouds > 0.01;
         cloudSea.mesh.visible = view.clouds > 0.001;
         uniforms.contourGlow.value = view.contourGlow;
         uniforms.contourInk.value = view.contourInk;

@@ -4,13 +4,22 @@ interface Props {
     degree: string;
     school: string;
     details: string[];
+    /** Optional school logo (path under public/). */
+    logo?: string;
 }
 
-const { date, degree, school, details } = Astro.props;
+const { date, degree, school, details, logo } = Astro.props;
 ---
 
 <div class="edu-card neon-card">
     <div class="edu-accent"></div>
+    {
+        logo && (
+            <span class="logo" aria-hidden="true">
+                <img src={logo} alt="" loading="lazy" decoding="async" />
+            </span>
+        )
+    }
     <div class="edu-date font-mono">{date}</div>
     <div class="edu-degree font-orbitron">{degree}</div>
     <div class="edu-school">{school}</div>
@@ -20,6 +29,30 @@ const { date, degree, school, details } = Astro.props;
 </div>
 
 <style>
+    /* Company logo on a light plate, top right of the card. */
+    .logo {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        display: flex;
+        align-items: center;
+        height: 1.6rem;
+        max-width: 6rem;
+        padding: 0.2rem 0.45rem;
+        background: #f4f2ee;
+        border-radius: 6px;
+    }
+    /* Keep the first lines clear of the logo. */
+    .edu-card:has(.logo) :is(.edu-date, .edu-degree) {
+        padding-right: 6.5rem;
+    }
+    .logo img {
+        display: block;
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
     .edu-card {
         height: 100%;
         display: flex;

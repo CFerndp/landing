@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.4",
+    "@types/node": "^22.20.7",
     "vitest": "^3.2.7"
   }
 }

@@ -158,3 +158,26 @@ Each ongoing entry (freelance work, teaching) SHALL appear as a smaller companio
 
 - **WHEN** the climb passes the teaching entry's pitch
 - **THEN** a second companion light joins, and both reach the summit with the climber
+
+### Requirement: The summit is not the end
+
+The summit chapter SHALL show the route continuing beyond the summit towards higher peaks rising out of the clouds, with a call to talk about the next one that opens the contact email. Its words SHALL say this is not the last summit.
+
+#### Scenario: Next summit
+
+- **WHEN** the visitor reaches the summit chapter
+- **THEN** higher peaks and a dashed route towards the tallest are visible, with a "Next summit? Let's talk" link to the email
+
+### Requirement: Logos of the places
+
+Every experience and education entry SHALL show its organisation's logo in the film (card, scene marker and milestone panel) and on `/cv`, or a monogram when no logo is available. Each logo's source and terms SHALL be recorded.
+
+#### Scenario: Entry with a logo
+
+- **WHEN** the visitor opens the milestone panel for TaxDown
+- **THEN** the TaxDown logo heads the panel
+
+#### Scenario: Entry without a logo
+
+- **WHEN** an entry has no logo file
+- **THEN** a monogram of its name is shown in the same place

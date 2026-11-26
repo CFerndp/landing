@@ -90,14 +90,14 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const progress = [...root.querySelectorAll<HTMLAnchorElement>("[data-progress]")];
     const sunInput = root.querySelector<HTMLInputElement>("[data-sun-input]");
     const markerLayer = q<HTMLElement>("[data-film-markers]");
-    const markerButtons = new Map<string, HTMLButtonElement>();
+    const markerButtons = new Map<string, HTMLElement>();
     const companionLabels = new Map<string, HTMLElement>();
     root.querySelectorAll<HTMLElement>("[data-companion]").forEach((el) => companionLabels.set(el.dataset.companion as string, el));
     const joined = new Set<string>();
     let travelled = false;
     /** Camps only announce themselves once the visitor has moved the sun. */
     let sunMoved = false;
-    root.querySelectorAll<HTMLButtonElement>("[data-marker]").forEach((b) => markerButtons.set(b.dataset.marker as string, b));
+    root.querySelectorAll<HTMLElement>("[data-marker]").forEach((b) => markerButtons.set(b.dataset.marker as string, b));
 
     // The served title stays for the opening chapter, so a crawler that runs scripts sees the same title.
     const servedTitle = document.title;
@@ -409,6 +409,8 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         const title = article.querySelector(".entry__open")?.textContent?.trim() ?? "";
         q<HTMLElement>("[data-panel-title]").textContent = title;
         q<HTMLElement>("[data-panel-headline]").textContent = article.dataset.headline ?? "";
+        const plate = article.querySelector(".logo-plate");
+        q<HTMLElement>("[data-panel-logo]").innerHTML = plate ? plate.innerHTML : "";
         q<HTMLElement>("[data-panel-story]").textContent = article.querySelector(".entry__story")?.textContent ?? "";
         q<HTMLElement>("[data-panel-meta]").innerHTML = (article.querySelector(".entry__meta") as HTMLElement).innerHTML;
         const points = q<HTMLUListElement>("[data-panel-points]");
