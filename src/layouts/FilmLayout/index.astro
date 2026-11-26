@@ -57,6 +57,7 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
 
         <script>
             import { mountFilm } from "../../scripts/journey/film";
+            import { soundWasOn } from "../../scripts/journey/audio";
             import type { RouteScene } from "../../scripts/journey/scene";
 
             const root = document.querySelector("[data-film]") as HTMLElement;
@@ -148,7 +149,9 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                         document.documentElement.classList.add("scene-ready");
                         status.textContent = `${started.info.backend} · ${started.info.renderer}`;
                         film.attachAudio(started.audio);
-                        if (wantsAudio) void started.startAudio();
+                        // Sound that was on before a language switch carries on. If the browser still wants a
+                        // gesture, the context waits and the first click or key resumes it.
+                        if (wantsAudio || soundWasOn()) void started.startAudio();
                     })
                     .catch((error: unknown) => {
                         console.error("[route-lab] startup failed", error);
@@ -176,6 +179,11 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             body {
                 margin: 0;
                 background: #141a2b;
+            }
+            @media (max-width: 640px) {
+                .lab-status {
+                    display: none;
+                }
             }
             .lab-status {
                 position: fixed;

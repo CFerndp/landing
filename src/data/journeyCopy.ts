@@ -27,6 +27,8 @@ export interface EntryCopy {
     role?: string;
     /** Translated highlights, same order as the CV data; English uses the CV data as is. */
     points?: string[];
+    /** Ongoing entries travel with the climber as a companion light with this short label. */
+    companion?: string;
 }
 
 export interface FilmCopy {
@@ -66,6 +68,11 @@ export interface FilmCopy {
         otherLanguage: string;
         /** Short prompt next to the "Read as text" button for visitors who want less interaction. */
         plainHint: string;
+        /** Short labels for narrow screens. */
+        readAsTextShort: string;
+        otherLanguageShort: string;
+        /** Toast when a companion joins; `{name}` is its label. */
+        joins: string;
         /** Replaces "Present" in dates. */
         present: string;
     };
@@ -109,6 +116,9 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             otherLanguage: "Español",
             plainHint: "Prefer plain text?",
             present: "Present",
+            joins: "{name} joins the climb",
+            readAsTextShort: "Text",
+            otherLanguageShort: "ES",
         },
         chapters: {
             camp: {
@@ -165,6 +175,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             freelance: {
                 headline: "My own projects, in parallel",
                 story: "Since 2019 I've worked with my own clients alongside every job: data streaming and automation with Kafka, the ELK stack and Puppeteer, fast React and TypeScript apps, Ionic mobile apps, and backends in NestJS, FastAPI, Django and Laravel.",
+                companion: "Freelance",
             },
             taxdown: {
                 headline: "Leading mobile at a tax app",
@@ -189,6 +200,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             comillas: {
                 headline: "Belaying the next climbers",
                 story: "Associate Professor at Comillas University (ICAI-ICADE). I teach web development and telematic applications (HTML, CSS, JavaScript, React, Django REST and Spring Boot) and guide students through Scrum and Git.",
+                companion: "Teaching",
             },
             goodhabitz: {
                 headline: "Today's summit",
@@ -231,6 +243,9 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
             otherLanguage: "English",
             plainHint: "¿Prefieres texto?",
             present: "Actualidad",
+            joins: "{name} se une a la ruta",
+            readAsTextShort: "Texto",
+            otherLanguageShort: "EN",
         },
         chapters: {
             camp: {
@@ -301,6 +316,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
                 story: "Desde 2019 trabajo con mis propios clientes a la vez que cada empleo: streaming de datos y automatización con Kafka, ELK y Puppeteer, apps rápidas en React y TypeScript, apps móviles con Ionic y backends en NestJS, FastAPI, Django y Laravel.",
                 role: "Ingeniero de software freelance",
                 points: ["Soluciones escalables con Kafka, ELK y Puppeteer para streaming de datos y automatización", "Apps web de alto rendimiento con React y TypeScript", "Apps híbridas con Ionic; backend con NestJS, FastAPI, Django y Laravel"],
+                companion: "Freelance",
             },
             taxdown: {
                 headline: "Liderando móvil en una app de impuestos",
@@ -337,6 +353,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
                 story: "Profesor asociado en la Universidad Pontificia Comillas (ICAI-ICADE). Doy desarrollo web y aplicaciones telemáticas (HTML, CSS, JavaScript, React, Django REST y Spring Boot) y acompaño a los alumnos con Scrum y Git.",
                 role: "Profesor asociado",
                 points: ["Asignatura «Desarrollo de Aplicaciones y Servicios»: HTML, CSS, JS, React, Django REST", "Asignatura «Programación de Aplicaciones Telemáticas»: HTML, CSS, JS, Spring Boot", "Acompaño a los alumnos con Scrum y control de versiones con Git"],
+                companion: "Docencia",
             },
             goodhabitz: {
                 headline: "La cumbre de hoy",

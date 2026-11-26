@@ -30,6 +30,7 @@ export interface ScreenMarker {
     y: number;
     visible: boolean;
     lit?: boolean;
+    companion?: boolean;
 }
 
 /** First year of an entry's date ("2019 — Present" → 2019). */
@@ -87,6 +88,7 @@ interface ViewState {
     headlamp: number;
     look: number;
     clouds: number;
+    portrait: [number, number];
 }
 
 const ease = (x: number) => {
@@ -232,6 +234,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         headlamp: 0,
         look: 0,
         clouds: 0,
+        portrait: [0.28, 0.2],
     };
     let current: ChapterId = "camp";
     let trailProgress = 0;
@@ -255,6 +258,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
 
     const forward = new THREE.Vector3();
     function applyView() {
+        if (camera.aspect < 0.8) frameCamera();
         camera.position.copy(view.position);
         camera.lookAt(view.target);
         lookNow.lerp(lookInput, 0.06);
@@ -317,6 +321,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         view.headlamp = shot.headlamp;
         view.look = shot.look;
         view.clouds = shot.clouds;
+        view.portrait = [...shot.portrait];
     }
 
     // ── Transitions ──────────────────────────────────────────────────────────
@@ -377,6 +382,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
             view.look = start.look + (to.look - start.look) * k;
             // Clouds close in only at the end, so the climber stays visible along the ridge.
             view.clouds = start.clouds + (to.clouds - start.clouds) * (to.clouds > start.clouds ? k * k * k : k);
+            view.portrait = [0, 1].map((i) => start.portrait[i] + (to.portrait[i] - start.portrait[i]) * k) as [number, number];
         });
     }
 
@@ -416,6 +422,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
             view.contourInk = campShot.contourInk + (valley.contourInk - campShot.contourInk) * land;
             view.light = mixLight(campShot.light, valley.light, land);
             view.look = campShot.look + (valley.look - campShot.look) * land;
+            view.portrait = [0, 1].map((i) => campShot.portrait[i] + (valley.portrait[i] - campShot.portrait[i]) * land) as [number, number];
         });
     }
 
@@ -431,9 +438,27 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
 
     // ── Loop ────────────────────────────────────────────────────────────────
     window.addEventListener("resize", onResize);
-    function onResize() {
-        camera.aspect = window.innerWidth / window.innerHeight;
+    /**
+     * Portrait screens get a wider lens, and the picture moves up so the subject sits above
+     * the chapter card at the bottom.
+     */
+    function frameCamera() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        if (camera.aspect < 0.8) {
+            camera.fov = 62;
+            // Desktop shots keep their subject right of centre (the card is on the left); phones need it centred.
+            camera.setViewOffset(w, h, w * view.portrait[0], h * view.portrait[1], w, h);
+        } else {
+            camera.fov = 45;
+            camera.clearViewOffset();
+        }
         camera.updateProjectionMatrix();
+    }
+    frameCamera();
+    function onResize() {
+        frameCamera();
         renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
 
@@ -446,10 +471,19 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     const projected = new THREE.Vector3();
     function emitMarkers() {
         if (!options.onMarkers) return;
-        const list = step ? undefined : markersByChapter[current];
-        if (!list) return options.onMarkers([]);
+        const list = step ? [] : (markersByChapter[current] ?? []);
+        const companionMarkers: ScreenMarker[] = climber.companions().map((c, i) => {
+            projected.copy(c.position).project(camera);
+            return {
+                id: ongoingIds[i],
+                companion: true,
+                x: (projected.x * 0.5 + 0.5) * window.innerWidth,
+                y: (1 - (projected.y * 0.5 + 0.5)) * window.innerHeight,
+                visible: c.shown > 0.5 && projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.9,
+            };
+        });
         options.onMarkers(
-            list.map((m, i) => {
+            [...companionMarkers, ...list.map((m, i) => {
                 projected.copy(m.position).project(camera);
                 return {
                     id: m.id,
@@ -458,7 +492,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
                     y: (1 - (projected.y * 0.5 + 0.5)) * window.innerHeight,
                     visible: projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.9,
                 };
-            }),
+            })],
         );
     }
 

@@ -13,6 +13,8 @@ export interface FilmMarker {
     visible: boolean;
     /** Lit trail camps show their headline next to the label. */
     lit?: boolean;
+    /** A companion light travelling with the climber. */
+    companion?: boolean;
 }
 
 interface RuntimeCopy {
@@ -23,6 +25,7 @@ interface RuntimeCopy {
     nightOff: string;
     holdToClimb: string;
     onTop: string;
+    joins: string;
     name: string;
 }
 
@@ -88,6 +91,10 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const sunInput = root.querySelector<HTMLInputElement>("[data-sun-input]");
     const markerLayer = q<HTMLElement>("[data-film-markers]");
     const markerButtons = new Map<string, HTMLButtonElement>();
+    const companionLabels = new Map<string, HTMLElement>();
+    root.querySelectorAll<HTMLElement>("[data-companion]").forEach((el) => companionLabels.set(el.dataset.companion as string, el));
+    const joined = new Set<string>();
+    let travelled = false;
     /** Camps only announce themselves once the visitor has moved the sun. */
     let sunMoved = false;
     root.querySelectorAll<HTMLButtonElement>("[data-marker]").forEach((b) => markerButtons.set(b.dataset.marker as string, b));
@@ -160,6 +167,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         const title = section.dataset.title ?? change.to;
         document.title = index === 0 ? servedTitle : `${title} — ${words.name}`;
         setAltimeter(Number(section.dataset.metres), Number(section.dataset.year));
+        if (change.from !== null) travelled = true;
         if (change.from !== null) announce.textContent = fill(words.announceChapter, { n: index + 1, total: ids.length, title });
         if (panel.open) panel.close();
         if (change.to === "wall") resetClimb();
@@ -277,6 +285,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         const reading = { metres: from.metres + (to.metres - from.metres) * p, year: from.year + (to.year - from.year) * p };
         setReading(reading.metres, reading.year);
         sunMoved = true;
+        travelled = true;
         sunInput.closest(".sun")?.classList.add("is-touched");
         const yearOut = root.querySelector<HTMLElement>("[data-sun-year]");
         if (yearOut) yearOut.textContent = String(Math.round(reading.year));
@@ -354,6 +363,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     function startClimb() {
         if (holding || climb >= 1 || controller.current !== "wall") return;
         holding = true;
+        travelled = true;
         climbButton?.classList.add("is-holding");
         climbLast = performance.now();
         climbFrame = requestAnimationFrame(climbTick);
@@ -424,7 +434,29 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         controller,
         setMarkers(markers) {
             const shown = new Set<string>();
+            // Never draw labels under the top bar or over the chapter card.
+            const card = sections.get(controller.current)?.querySelector(".chapter__card")?.getBoundingClientRect();
+            const topBar = (root.querySelector(".film__bar--top") as HTMLElement).getBoundingClientRect().bottom;
+            const beat = sections.get(controller.current)?.querySelector(".chapter__beat")?.getBoundingClientRect();
+            const blocked = (x: number, y: number) =>
+                y - 24 < topBar ||
+                (!!beat && beat.width > 0 && x > beat.left - 60 && x < beat.right + 60 && y > beat.top && y < beat.bottom + 30) || (!!card && card.width > 0 && x > card.left - 8 && x < card.right + 8 && y > card.top - 8 && y < card.bottom + 30);
+            markers = markers.map((m) => (m.visible && blocked(m.x, m.y) ? { ...m, visible: false } : m));
+            const companionsShown = new Set<string>();
             for (const m of markers) {
+                if (m.companion) {
+                    const label = companionLabels.get(m.id);
+                    if (!label || !m.visible) continue;
+                    companionsShown.add(m.id);
+                    label.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, -170%)`;
+                    // Announce a companion the first time it joins in this visit.
+                    if (!joined.has(m.id)) {
+                        joined.add(m.id);
+                        // Only when the climber gets there on its way, not on a deep link straight to the summit.
+                        if (travelled) showToast(fill(words.joins, { name: label.textContent?.trim() ?? "" }));
+                    }
+                    continue;
+                }
                 const button = markerButtons.get(m.id);
                 if (!button || !m.visible) continue;
                 shown.add(m.id);
@@ -437,11 +469,16 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
                 button.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, calc(-100% - 0.9rem))`;
             }
             markerButtons.forEach((button, id) => button.classList.toggle("is-shown", shown.has(id)));
+            companionLabels.forEach((label, id) => label.classList.toggle("is-shown", companionsShown.has(id)));
         },
         attachAudio(audio) {
             const renderMute = () => {
+                const label = audio.muted ? words.soundOff : words.soundOn;
                 mute.setAttribute("aria-pressed", String(audio.muted));
-                mute.textContent = audio.muted ? words.soundOff : words.soundOn;
+                mute.setAttribute("aria-label", label);
+                const long = mute.querySelector<HTMLElement>("[data-mute-long]");
+                if (long) long.textContent = label;
+                mute.classList.toggle("is-muted", audio.muted);
             };
             mute.hidden = false;
             renderMute();

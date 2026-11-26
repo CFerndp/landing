@@ -264,12 +264,16 @@ export function buildClimber(companionColors: string[]) {
         /** 0 = dark (before the headlamp), 1 = glowing. */
         setGlow(v: number) {
             glow.value = v;
+            // Unlit, it is a small ember by the tent door.
+            ball.scale.setScalar(0.5 + 0.5 * v);
             light.intensity = 6 * v;
         },
         /** Which companions travel along now (they fade in and out). */
         setCompanions(on: boolean[]) {
             on.forEach((v, i) => (companions[i].target = v ? 1 : 0));
         },
+        /** Where each companion is and how visible (0..1). */
+        companions: () => companions.map((c) => ({ position: c.mesh.position, shown: c.shown })),
         /** Places the climber; companions orbit it. Call every frame. */
         update(x: number, y: number, z: number, time: number) {
             ball.position.set(x, y, z);

@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { SkyMesh } from "three/addons/objects/SkyMesh.js";
-import { color, float, hash, instanceIndex, instancedBufferAttribute, sin, time, uniform } from "three/tsl";
+import { abs, atan, color, dot, exp, float, hash, instanceIndex, instancedBufferAttribute, length, mix, mx_fractal_noise_float, normalize, positionLocal, sin, smoothstep, time, uniform, uv, vec3 } from "three/tsl";
 import { rng } from "./terrain";
 
 /** Everything the light of one shot needs. Colours are hex strings so shots stay plain data. */
@@ -80,12 +80,63 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGPURende
     const seed = hash(instanceIndex);
     starMaterial.sizeNode = float(1.2).add(seed.mul(2.2));
     const twinkle = float(0.75).add(sin(time.mul(seed.mul(3).add(1)).add(seed.mul(40))).mul(0.25));
-    starMaterial.colorNode = color("#dfe8ff").mul(1.5);
+    // Real stars have colour: blue-white, white, yellow and a few red giants.
+    const tint = hash(instanceIndex.add(7));
+    starMaterial.colorNode = mix(mix(color("#a9c4ff"), color("#ffffff"), smoothstep(0, 0.45, tint)), mix(color("#ffe6a8"), color("#ff9b7a"), smoothstep(0.85, 1, tint)), smoothstep(0.55, 0.8, tint)).mul(1.6);
     starMaterial.opacityNode = starOpacity.mul(twinkle).mul(seed.mul(0.6).add(0.4));
     const stars = new THREE.Sprite(starMaterial);
     stars.count = starPositions.length / 3;
     stars.frustumCulled = false;
     scene.add(stars);
+
+    // The Milky Way: a band of dust and glow across the sky, with pink and violet nebulae.
+    const skyMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+    const dir = normalize(positionLocal);
+    // The band rises from the horizon in front of the night camp, so it is in the opening shot.
+    const bandNormal = vec3(0.707, -0.179, -0.684).normalize();
+    const across = dot(dir, bandNormal);
+    const band = exp(across.mul(across).mul(-28));
+    const clouds = mx_fractal_noise_float(dir.mul(6), 5, 2, 0.55).mul(0.5).add(0.5);
+    const dust = smoothstep(0.45, 0.75, mx_fractal_noise_float(dir.mul(11).add(3), 4, 2, 0.5).mul(0.5).add(0.5));
+    const nebula = smoothstep(0.55, 0.85, mx_fractal_noise_float(dir.mul(3).add(9), 3, 2, 0.5).mul(0.5).add(0.5));
+    const glow = band.mul(clouds).mul(dust.mul(0.7).oneMinus());
+    const bandColor = mix(color("#3c4f9a"), color("#d9c7ff"), smoothstep(0.3, 0.9, clouds.mul(band)));
+    const nebulaColor = mix(color("#ff4fa3"), color("#7a4dff"), clouds);
+    // Fade towards the horizon, where the haze hides the faint sky.
+    const aboveHorizon = smoothstep(0.0, 0.12, dir.y);
+    skyMaterial.colorNode = bandColor.mul(glow.mul(0.55)).add(nebulaColor.mul(nebula.mul(band.mul(0.6).add(0.15)).mul(0.35)));
+    skyMaterial.opacityNode = starOpacity.mul(aboveHorizon);
+    const milkyWay = new THREE.Mesh(new THREE.SphereGeometry(860, 48, 24), skyMaterial);
+    milkyWay.frustumCulled = false;
+    milkyWay.renderOrder = -1;
+    scene.add(milkyWay);
+
+    // A few distant galaxies: tilted spirals glowing in their own colours.
+    const galaxyOpacity = starOpacity;
+    [
+        { at: [-420, 520, -480], size: 90, tilt: 0.6, core: "#fff0d0", arms: "#8fb4ff" },
+        { at: [520, 380, -360], size: 60, tilt: -0.9, core: "#ffe0f0", arms: "#ff7ac0" },
+        { at: [-358, 281, -638], size: 70, tilt: 1.4, core: "#fffbe8", arms: "#b89bff" },
+    ].forEach(({ at, size, tilt, core, arms }) => {
+        const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+        const p = uv().sub(0.5).mul(2);
+        // Squash into an ellipse, as a disc seen at an angle.
+        const c = Math.cos(tilt);
+        const sn = Math.sin(tilt);
+        const x = p.x.mul(c).sub(p.y.mul(sn));
+        const y = p.x.mul(sn).add(p.y.mul(c)).mul(2.6);
+        const r = length(vec3(x, y, 0));
+        const angle = atan(y, x);
+        const spiral = sin(angle.mul(2).sub(r.mul(9))).mul(0.5).add(0.5);
+        const disc = exp(r.mul(r).mul(-5));
+        const nucleus = exp(r.mul(r).mul(-60));
+        m.colorNode = color(arms).mul(disc.mul(spiral.mul(0.8).add(0.2))).add(color(core).mul(nucleus.mul(1.6)));
+        m.opacityNode = galaxyOpacity.mul(abs(disc.add(nucleus)).min(1));
+        const sprite = new THREE.Sprite(m);
+        sprite.position.set(at[0], at[1], at[2]);
+        sprite.scale.setScalar(size);
+        scene.add(sprite);
+    });
 
     const sun = new THREE.DirectionalLight();
     scene.add(sun, sun.target);

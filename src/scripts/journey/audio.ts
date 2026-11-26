@@ -12,6 +12,16 @@ export const LAYERS: readonly Layer[] = ["fire", "insects", "wind", "birds"];
 export const SILENT_MIX: Mix = { fire: 0, insects: 0, wind: 0, birds: 0 };
 
 const MUTE_KEY = "route:muted";
+const SESSION_KEY = "route:audio";
+
+/** Whether sound was playing earlier in this tab (for example before a language switch). */
+export function soundWasOn(): boolean {
+    try {
+        return sessionStorage.getItem(SESSION_KEY) === "on";
+    } catch {
+        return false;
+    }
+}
 const MASTER_LEVEL = 0.8;
 /** Nature sits under the music so the music carries the film. */
 const NATURE_LEVEL = 0.6;
@@ -225,8 +235,18 @@ export function createSoundscape(): Soundscape {
                 music.output.connect(master);
                 document.addEventListener("visibilitychange", onVisibility);
             }
-            if (ctx.state !== "running" && !document.hidden) await ctx.resume();
             soundscape.setMix(mix, 2);
+            const c = ctx;
+            // Remembered for this tab, so moving to the other language keeps the sound on.
+            c.onstatechange = () => {
+                try {
+                    if (c.state === "running") sessionStorage.setItem(SESSION_KEY, "on");
+                } catch {
+                    // Storage unavailable: the next page simply waits for a gesture.
+                }
+            };
+            if (c.state !== "running" && !document.hidden) await c.resume().catch(() => undefined);
+            c.onstatechange(new Event("statechange"));
         },
         setMix(mix, seconds = 2) {
             if (!ctx) return;

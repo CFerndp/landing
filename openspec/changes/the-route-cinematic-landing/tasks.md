@@ -65,6 +65,15 @@
     - "Read as text" and the other top-bar actions are prominent buttons.
     Verify: Spanish panels show no English, screenshots of trail, wall and summit, music RMS above 0 per chapter.
 - [x] 4.16 One route and one climber (design § 18): `route.ts` with the five stretches, a faint full-route line and a travelled tube, the climber and its companions, chapter transitions that travel `s`, the sun and climb driving `s`, a camera that follows during travel, and the trail moved north-east of El Yelmo. Verify: unit tests for the route (continuity, rest positions, companions joining at their years) and screenshots of each chapter with the path visible.
+- [x] 4.17 Review fixes:
+    - the trail timeline moves top right on desktop and above the bottom bar on phones, clear of entries;
+    - the trail is dimmer;
+    - sound carries across the language switch;
+    - phone layout: a compact top row with short labels, a short card at the bottom, per-shot portrait framing, and markers hidden under the bar, beat or card;
+    - a detailed ridge tent and a real campfire replace the neon stick;
+    - a colourful night sky: coloured stars, Milky Way, nebulae and galaxies;
+    - companions carry labels ("Freelance", "Teaching") and announce themselves when they join.
+    Verify: screenshots at 390 × 780 for camp, valley, trail, wall and summit, and the music still running after the switch.
 
 ## 5. Resilience
 

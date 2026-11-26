@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { journeyCopy, LOCALES, fill } from "./journeyCopy";
-import { CHAPTER_IDS } from "./journey";
+import { CHAPTER_IDS, journey } from "./journey";
 import { experience } from "./experience";
 import { education } from "./education";
 
@@ -41,6 +41,12 @@ describe("journey copy", () => {
             const e = journeyCopy.es.entries[id];
             expect(e.role?.trim(), `es.${id}.role`).toBeTruthy();
             expect(e.points?.length, `es.${id}.points`).toBe(cv.get(id)?.length);
+        }
+    });
+
+    it("labels every ongoing entry's companion in every language", () => {
+        for (const locale of LOCALES) {
+            for (const e of journey.ongoing) expect(journeyCopy[locale].entries[e.item.id].companion, `${locale}.${e.item.id}`).toBeTruthy();
         }
     });
 

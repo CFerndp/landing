@@ -24,6 +24,8 @@ export interface Shot {
     clouds: number;
     /** Key and intensity of the music (design.md § 16). */
     music: MusicState;
+    /** Portrait screens only: how far the picture shifts (fractions of the screen) to centre the subject above the card. */
+    portrait: [number, number];
     audio: Mix;
 }
 
@@ -41,15 +43,15 @@ export const LIGHT = {
     },
     morning: {
         // Behind the camera's shoulder: it lights the Siete Picos without shining into the frame.
-        sunElevation: 9, sunAzimuth: 25, keyFromSun: 1, keyColor: "#ffd49a", keyIntensity: 2.2,
-        skyTint: "#9fbbe0", groundTint: "#2f4a3a", ambient: 0.8, fogColor: "#a8b8cc", fogDensity: 0.0036,
-        stars: 0, turbidity: 3, rayleigh: 1.5, mie: 0.004, sunDisc: 0, rays: 0, exposure: 0.75,
+        sunElevation: 9, sunAzimuth: 25, keyFromSun: 1, keyColor: "#ffd49a", keyIntensity: 1.7,
+        skyTint: "#8faad0", groundTint: "#2f4a3a", ambient: 0.7, fogColor: "#93a5bd", fogDensity: 0.0036,
+        stars: 0, turbidity: 3, rayleigh: 1.5, mie: 0.003, sunDisc: 0, rays: 0, exposure: 0.62,
     },
     /** Where the trail's sun ends when the visitor drags it all the way: high, clear day. */
     noon: {
-        sunElevation: 52, sunAzimuth: 15, keyFromSun: 1, keyColor: "#fff1d6", keyIntensity: 2.1,
-        skyTint: "#9fc0e8", groundTint: "#3a5a44", ambient: 0.85, fogColor: "#94acc8", fogDensity: 0.0026,
-        stars: 0, turbidity: 2.5, rayleigh: 1, mie: 0.003, sunDisc: 0, rays: 0, exposure: 0.6,
+        sunElevation: 52, sunAzimuth: 15, keyFromSun: 1, keyColor: "#fff1d6", keyIntensity: 1.6,
+        skyTint: "#8fb0d8", groundTint: "#3a5a44", ambient: 0.72, fogColor: "#86a0be", fogDensity: 0.0026,
+        stars: 0, turbidity: 2.5, rayleigh: 1, mie: 0.002, sunDisc: 0, rays: 0, exposure: 0.5,
     },
     dusk: {
         sunElevation: 4, sunAzimuth: 75, keyFromSun: 1, keyColor: "#ff9a6b", keyIntensity: 2,
@@ -84,6 +86,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             look: 0.8,
             clouds: 0,
             music: { root: 45, mode: "minor", intensity: 0.3, density: 0.25 },
+            portrait: [0.28, 0.2],
             audio: { fire: 0.55, insects: 0.45, wind: 0.08, birds: 0 },
         },
         valley: {
@@ -97,6 +100,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             look: 3,
             clouds: 0,
             music: { root: 50, mode: "minor", intensity: 0.45, density: 0.45 },
+            portrait: [0.18, 0.34],
             audio: { fire: 0.12, insects: 0.2, wind: 0.2, birds: 0.25 },
         },
         trail: {
@@ -111,6 +115,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             look: 1.5,
             clouds: 0,
             music: { root: 48, mode: "major", intensity: 0.6, density: 0.7 },
+            portrait: [0.3, 0.18],
             audio: { fire: 0, insects: 0.05, wind: 0.3, birds: 0.55 },
         },
         wall: {
@@ -124,6 +129,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             look: 0.8,
             clouds: 0,
             music: { root: 52, mode: "sus", intensity: 0.65, density: 0.4 },
+            portrait: [0, 0.2],
             audio: { fire: 0, insects: 0.1, wind: 0.5, birds: 0.1 },
         },
         summit: {
@@ -138,6 +144,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             look: 2,
             clouds: 1,
             music: { root: 50, mode: "major", intensity: 0.9, density: 0.8 },
+            portrait: [-0.05, 0.4],
             audio: { fire: 0, insects: 0, wind: 0.65, birds: 0.15 },
         },
     };

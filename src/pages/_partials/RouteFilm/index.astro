@@ -33,7 +33,7 @@ const entryDate = (e: ResolvedEntry) => e.item.date.replace(/present/i, t.presen
 const yearsLabel = (y: { from: number; to: number } | null) => (y === null ? "" : y.from === y.to ? `${y.from}` : `${y.from} – ${y.to}`);
 const first = journey.chapters[0];
 /** Short marker label: the company, or the degree level for education. */
-const markerLabel = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : entryTitle(e).split("—")[0].trim());
+const markerLabel = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : `UAM ${e.item.date.match(/\d{4}/)?.[0] ?? ""}`);
 const trail = journey.chapters.find((c) => c.id === "trail");
 /** Year marks on the sun timeline: one per trail camp. */
 const trailTicks = (trail?.entries ?? []).map((e) => {
@@ -52,6 +52,7 @@ const runtimeCopy = {
     nightOff: t.nightOff,
     holdToClimb: t.holdToClimb,
     onTop: t.onTop,
+    joins: t.joins,
     name: profile.name,
 };
 ---
@@ -65,12 +66,18 @@ const runtimeCopy = {
         <a class="film__brand" href={home}>{profile.name}</a>
         <nav class="film__links" aria-label={t.site}>
             <span class="film__hint" aria-hidden="true">{t.plainHint}</span>
-            <a class="film__btn film__btn--primary" href="/cv" hreflang="en">{t.readAsText}</a>
+            <a class="film__btn film__btn--primary" href="/cv" hreflang="en" aria-label={t.readAsText}>
+                <span class="long">{t.readAsText}</span><span class="short">{t.readAsTextShort}</span>
+            </a>
             <a class="film__btn" href={CV_PDF} download="cv_cristian_fernandez.pdf">{t.downloadCv}</a>
             <a class="film__btn film__btn--quiet" href="/blog" hreflang="en">{t.blog}</a>
-            <a class="film__btn film__btn--quiet" href={otherHome} hreflang={otherLocale} lang={otherLocale} data-lang-switch={otherLocale}>{t.otherLanguage}</a>
+            <a class="film__btn film__btn--quiet film__btn--lang" href={otherHome} hreflang={otherLocale} lang={otherLocale} data-lang-switch={otherLocale} aria-label={t.otherLanguage}>
+                <span class="long">{t.otherLanguage}</span><span class="short">{t.otherLanguageShort}</span>
+            </a>
         </nav>
-        <button class="film__mute" type="button" data-film-mute aria-pressed="false" hidden>{t.soundOn}</button>
+        <button class="film__mute" type="button" data-film-mute aria-pressed="false" aria-label={t.soundOn} hidden>
+            <span class="long" data-mute-long>{t.soundOn}</span><span class="short" aria-hidden="true">♪</span>
+        </button>
     </header>
 
     <main class="film__chapters">
@@ -280,6 +287,16 @@ const runtimeCopy = {
         }
     </div>
 
+    <div class="film__companions" aria-hidden="true">
+        {
+            journey.ongoing.map((entry, i) => (
+                <span class:list={["companion", i === 0 ? "companion--cyan" : "companion--gold"]} data-companion={entry.item.id}>
+                    {copy.entries[entry.item.id].companion}
+                </span>
+            ))
+        }
+    </div>
+
     <p class="film__toast" data-film-toast aria-hidden="true"></p>
     <p class="sr-only" aria-live="polite" data-film-announce></p>
 
@@ -342,6 +359,10 @@ const runtimeCopy = {
         align-items: center;
         gap: 0.5rem;
         margin-left: auto;
+    }
+    .film__btn .short,
+    .film__mute .short {
+        display: none;
     }
     .film__hint {
         margin-right: 0.25rem;
@@ -649,15 +670,15 @@ const runtimeCopy = {
         color: var(--gold);
     }
     /* In the film the timeline is its own control, big and centred above the bottom bar. */
+    /* Top right, in the sky: clear of the card on the left and of the camps below. */
     :global(.film-on) .sun {
         position: fixed;
-        left: 50%;
-        bottom: 4.5rem;
+        top: 4.75rem;
+        right: clamp(1rem, 3vw, 2rem);
         z-index: 2;
-        width: min(40rem, calc(100vw - 2rem));
+        width: min(30rem, 38vw);
         margin: 0;
         padding: 0.8rem 1.2rem 0.6rem;
-        transform: translateX(-50%);
         background: rgb(13 18 32 / 0.85);
         border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
         border-radius: 14px;
@@ -668,11 +689,11 @@ const runtimeCopy = {
         visibility: hidden;
     }
     :global(.film-on) .sun:not(.is-touched) .sun__input {
-        animation: sun-hint 1.6s ease-in-out infinite;
+        animation: sun-hint 1.8s ease-in-out infinite;
     }
     @keyframes sun-hint {
         50% {
-            filter: drop-shadow(0 0 10px var(--gold));
+            filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 60%, transparent));
         }
     }
     .climb {
@@ -944,6 +965,37 @@ const runtimeCopy = {
         opacity: 1;
         transform: translate(-50%, 0);
     }
+    .film__companions {
+        display: none;
+    }
+    :global(.film-on) .film__companions {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: block;
+        pointer-events: none;
+    }
+    .companion {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 0.1rem 0.45rem;
+        font: 600 0.7rem/1.2 var(--display);
+        color: var(--slate-deep);
+        border-radius: 999px;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+    }
+    .companion.is-shown {
+        opacity: 1;
+    }
+    .companion--cyan {
+        background: var(--cyan);
+    }
+    .companion--gold {
+        background: var(--gold);
+    }
     .marker--summit {
         display: grid;
         padding: 0.45rem 1rem;
@@ -986,20 +1038,92 @@ const runtimeCopy = {
         gap: 0.6rem;
     }
 
+    /* Phones: one compact top row, a short card at the bottom, the scene in between. */
     @media (max-width: 640px) {
-        .film__links .film__btn:not(.film__btn--primary),
-        .film__hint {
+        .film__brand,
+        .film__hint,
+        .film__links .film__btn:not(.film__btn--primary, .film__btn--lang) {
             display: none;
+        }
+        .film__btn .long,
+        .film__mute .long {
+            display: none;
+        }
+        .film__btn .short,
+        .film__mute .short {
+            display: inline;
+        }
+        .film__bar--top {
+            gap: 0.5rem;
+            padding: 0.6rem 0.75rem;
+        }
+        .film__links {
+            margin-left: 0;
+            flex: 1;
+        }
+        .film__links .film__btn,
+        .film__mute {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.9rem;
         }
         :global(.film-on) .film__bar--bottom {
             flex-wrap: wrap;
-            gap: 0.5rem 1rem;
+            gap: 0.4rem 1rem;
+            padding: 0.5rem 0.75rem;
         }
         :global(.film-on) .film__chapters {
-            inset: 4rem 0 7rem;
+            inset: 3.4rem 0 6.2rem;
+        }
+        :global(.film-on) .chapter {
+            padding: 4.2rem 0.75rem 0.25rem;
+        }
+        :global(.film-on) .chapter__beat {
+            top: 0.25rem;
+            left: 0.75rem;
+            right: 0.75rem;
+            max-width: none;
+            font-size: 1.3rem;
+        }
+        :global(.film-on) .chapter__card {
+            width: 100%;
+            max-height: 40vh;
+            padding: 0.9rem 1rem;
+        }
+        :global(.film-on) .chapter__title {
+            font-size: 1.6rem;
+        }
+        :global(.film-on) .chapter__lede {
+            font-size: 0.95rem;
+        }
+        :global(.film-on) .chapter__name {
+            font-size: 2.3rem;
+        }
+        :global(.film-on) #camp .chapter__card {
+            max-height: none;
+            margin-bottom: 0;
+            background: linear-gradient(transparent, rgb(13 18 32 / 0.85) 25%);
+            backdrop-filter: none;
+        }
+        /* The timeline sits above the bottom bar and the card makes room for it. */
+        :global(.film-on) .sun {
+            top: auto;
+            bottom: 6.6rem;
+            left: 0.75rem;
+            right: 0.75rem;
+            width: auto;
+            padding: 0.6rem 0.9rem 0.4rem;
+        }
+        :global(.film-on) #trail {
+            padding-bottom: 7.2rem;
+        }
+        :global(.film-on) #trail .chapter__card {
+            max-height: 30vh;
         }
         .progress a[aria-current="step"] .progress__label {
             display: none;
+        }
+        .marker {
+            font-size: 0.65rem;
         }
     }
 
