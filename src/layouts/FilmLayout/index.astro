@@ -49,14 +49,17 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             import { mountFilm } from "../../scripts/journey/film";
             import { soundWasOn } from "../../scripts/journey/audio";
             import type { RouteScene } from "../../scripts/journey/scene";
-            import { frameVerdict, gpuVerdict, type View } from "../../lib/view";
+            import { frameVerdict, gpuVerdict, HANDOVER_MS, startTier, STEP_DOWN_MS, type View } from "../../lib/view";
             import { probeGPU, rememberDowngrade, sampleFrames, viewIsFinal } from "../../scripts/viewProbe";
 
             const root = document.querySelector("[data-film]") as HTMLElement;
             const canvas = root.querySelector("[data-film-canvas]") as HTMLCanvasElement;
             const params = new URLSearchParams(location.search);
             const tierParam = params.get("tier");
-            const tier = tierParam === "medium" || tierParam === "low" ? tierParam : "high";
+            const tier =
+                tierParam === "high" || tierParam === "medium" || tierParam === "low"
+                    ? tierParam
+                    : startTier({ coarse: matchMedia("(pointer: coarse)").matches, shortSide: Math.min(innerWidth, innerHeight), cores: navigator.hardwareConcurrency });
             const WEBGPU_FAILED_KEY = "route:webgpu-failed";
             const webgpuFailed = sessionStorage.getItem(WEBGPU_FAILED_KEY) === "1";
             const forceWebGL = params.get("gl") === "1" || (webgpuFailed && params.get("gl") !== "0");
@@ -99,6 +102,20 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                 location.replace("/cv");
             }
 
+            /**
+             * Stage 3, for as long as the film runs: under 30 fps it lowers its quality a notch; with nothing
+             * left to lower and under 20 fps, it hands over to the wall. Sampling is rAF timestamps only.
+             */
+            async function watchFrames(running: RouteScene): Promise<void> {
+                while (scene === running) {
+                    const frames = await sampleFrames();
+                    if (scene !== running) return;
+                    if (frameVerdict(frames, STEP_DOWN_MS) !== "slow") continue;
+                    if (running.stepDown()) continue;
+                    if (frameVerdict(frames, HANDOVER_MS) === "slow" && !viewIsFinal()) return downgrade("wall");
+                }
+            }
+
             let generation = 0;
 
             function boot(target: HTMLCanvasElement, useWebGL: boolean): void {
@@ -136,11 +153,7 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                         (window as unknown as { routeLab?: object }).routeLab = started.debug;
                         document.documentElement.classList.add("scene-ready");
                         film.attachAudio(started.audio);
-                        // Stage 3: a scene that cannot hold 20 fps after warming up hands over to the wall.
-                        if (!viewIsFinal())
-                            void sampleFrames().then((frames) => {
-                                if (frameVerdict(frames) === "slow") downgrade("wall");
-                            });
+                        void watchFrames(started);
                         // Sound that was on before a language switch carries on. If the browser still wants a
                         // gesture, the context waits and the first click or key resumes it.
                         if (wantsAudio || soundWasOn()) void started.startAudio();

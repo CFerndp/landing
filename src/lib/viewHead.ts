@@ -65,6 +65,7 @@ export function runHead(decide: (s: ViewSignals) => ViewDecision, cfg: HeadConfi
         cached: get(cfg.cacheKey),
         bot: new RegExp(cfg.bot, "i").test(nav.userAgent),
         saveData: connection.saveData,
+        reducedMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
         effectiveType: connection.effectiveType,
         deviceMemory: nav.deviceMemory,
         cores: nav.hardwareConcurrency,

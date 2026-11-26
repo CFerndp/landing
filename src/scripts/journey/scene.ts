@@ -77,6 +77,11 @@ export interface RouteScene {
     dispose(): void;
     /** Spike-only handles for measurements from the console. */
     debug: object;
+    /**
+     * Lowers the rendering cost one notch (pixel ratio first, then post-processing).
+     * Returns false when there is nothing left to lower.
+     */
+    stepDown(): boolean;
 }
 
 /** Everything the render loop reads each frame; transitions write it. */
@@ -226,7 +231,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     const atmosphere = createAtmosphere(scene, renderer);
     const headlampLight = new THREE.SpotLight("#d8f4ff", 0, 60, 0.3, 0.6, 1.4);
     scene.add(headlampLight, headlampLight.target);
-    const post = tier.bloom || tier.rays ? createPost(renderer, scene, camera, { bloom: tier.bloom, rays: tier.rays }) : null;
+    let post = tier.bloom || tier.rays ? createPost(renderer, scene, camera, { bloom: tier.bloom, rays: tier.rays }) : null;
     const audio = createSoundscape();
 
     const view: ViewState = {
@@ -610,6 +615,19 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
             renderer.dispose();
         },
         debug: {},
+        stepDown() {
+            const dpr = renderer.getPixelRatio();
+            if (dpr > 1) {
+                renderer.setPixelRatio(1);
+                renderer.setSize(window.innerWidth, window.innerHeight, false);
+                return true;
+            }
+            if (post) {
+                post = null;
+                return true;
+            }
+            return false;
+        },
     };
     routeScene.debug = { scene: routeScene, route, climber, getS: () => routeS, river, forest, view, shots, atmosphere, camera, renderer, uniforms, writeShot, applyView };
     return routeScene;

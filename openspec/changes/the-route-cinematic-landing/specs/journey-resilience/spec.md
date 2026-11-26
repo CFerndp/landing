@@ -66,25 +66,30 @@ The site SHALL give each visitor one of three versions, chosen from the device's
 
 ### Requirement: Adaptive quality
 
-The film SHALL measure frame rate while running and SHALL lower its rendering quality when it stays below 30 frames per second, before handing over to the wall version.
+The film SHALL start phones, tablets and machines with 4 or fewer cores at medium quality, SHALL keep measuring its frame rate while running, and SHALL lower its rendering cost one notch (pixel ratio, then post-processing) whenever the median frame time stays above 33 ms (under 30 fps), before handing over to the wall version.
 
 #### Scenario: Slow device
 
-- **WHEN** the frame rate stays below 30 fps for 3 seconds
-- **THEN** the scene switches to a lower quality tier and keeps running
+- **WHEN** the median frame time over about 2 seconds is above 33 ms
+- **THEN** the scene lowers its pixel ratio, or drops post-processing if the ratio is already 1, and keeps running
 
-#### Scenario: Lowest tier still too slow
+#### Scenario: Nothing left to lower
 
-- **WHEN** the scene is already on the lowest tier and its median frame time is over 50 ms
-- **THEN** the visitor is moved to the wall version
+- **WHEN** the scene has no notch left and its median frame time is above 50 ms
+- **THEN** the visitor is moved to the wall version, and the next visits start there
 
 ### Requirement: Reduced motion
 
-When the visitor prefers reduced motion, camera flights SHALL be replaced by short cross-fades, and ambient motion (particles, swaying vegetation, drifting clouds) SHALL stop.
+When the visitor prefers reduced motion, the site SHALL give them `/cv` with the climbing wall instead of the film, with no easing, pointer parallax or drifting dust. A visitor who still asks for the film SHALL get short cross-fades instead of camera flights.
 
 #### Scenario: Reduced motion preference
 
-- **WHEN** the operating system reports a reduced-motion preference and the visitor changes chapter
+- **WHEN** the operating system reports a reduced-motion preference and the visitor opens `/`
+- **THEN** they land on `/cv` with the climbing wall, in a single redirect
+
+#### Scenario: Film chosen anyway
+
+- **WHEN** a reduced-motion visitor follows "Watch The Route" and changes chapter
 - **THEN** the view cross-fades to the next chapter without a camera flight
 
 ### Requirement: Pause when hidden

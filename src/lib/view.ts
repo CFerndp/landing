@@ -29,6 +29,8 @@ export interface ViewSignals {
     /** Crawlers always get the film page, which already serves every chapter as HTML. */
     bot?: boolean;
     saveData?: boolean;
+    /** `prefers-reduced-motion: reduce`: Cristian chose the wall (scroll-driven, no camera flights) for these visitors. */
+    reducedMotion?: boolean;
     /** `navigator.connection.effectiveType`: "slow-2g" | "2g" | "3g" | "4g". */
     effectiveType?: string;
     /** `navigator.deviceMemory` in GB (Chromium only, capped at 8). */
@@ -61,6 +63,7 @@ export function decideView(s: ViewSignals): ViewDecision {
     if (s.saveData) return { view: "text", reason: "save-data", final: false };
     if (s.effectiveType === "slow-2g" || s.effectiveType === "2g") return { view: "text", reason: "slow network", final: false };
     if (typeof s.deviceMemory === "number" && s.deviceMemory < 2) return { view: "text", reason: "memory", final: false };
+    if (s.reducedMotion) return { view: "wall", reason: "reduced motion", final: false };
     if (s.effectiveType === "3g") return { view: "wall", reason: "3g", final: false };
     if (typeof s.deviceMemory === "number" && s.deviceMemory < 4) return { view: "wall", reason: "memory", final: false };
     if (typeof s.cores === "number" && s.cores > 0 && s.cores < 4) return { view: "wall", reason: "cores", final: false };
@@ -105,6 +108,23 @@ export function frameVerdict(frameMs: number[], limitMs = 50): "ok" | "slow" | "
     const median = sorted[Math.floor(sorted.length / 2)];
     return median > limitMs ? "slow" : "ok";
 }
+
+export type Tier = "high" | "medium" | "low";
+
+/**
+ * Starting quality of the film. Phones and tablets (coarse pointer, small screen) and machines with few
+ * cores start on medium; the running check can still step down from there before handing over.
+ */
+export function startTier(d: { coarse: boolean; shortSide: number; cores?: number }): Tier {
+    if (d.coarse || d.shortSide < 700) return "medium";
+    if (typeof d.cores === "number" && d.cores > 0 && d.cores <= 4) return "medium";
+    return "high";
+}
+
+/** Median frame time above which the film lowers its quality one notch (30 fps). */
+export const STEP_DOWN_MS = 33;
+/** Median frame time above which, with nothing left to lower, the film hands over to the wall (20 fps). */
+export const HANDOVER_MS = 50;
 
 /** User agents that must never be redirected (search engines, link previews, audits). */
 export const BOT_UA = /bot|crawl|spider|slurp|mediapartners|lighthouse|pagespeed|headlesschrome|facebookexternalhit|embedly|preview|whatsapp|telegram/i;

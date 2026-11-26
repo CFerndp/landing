@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOT_UA, decideView, encodeVerdict, frameVerdict, gpuVerdict, SAMPLE_FRAMES, VIEW_CACHE_DAYS, WARMUP_FRAMES } from "./view";
+import { BOT_UA, decideView, startTier, STEP_DOWN_MS, encodeVerdict, frameVerdict, gpuVerdict, SAMPLE_FRAMES, VIEW_CACHE_DAYS, WARMUP_FRAMES } from "./view";
 import { headScript } from "./viewHead";
 
 const now = Date.UTC(2026, 10, 27);
@@ -27,6 +27,12 @@ describe("decideView (stage 1, head)", () => {
         expect(decideView({ now, effectiveType: "3g" }).view).toBe("wall");
         expect(decideView({ now, deviceMemory: 2 }).view).toBe("wall");
         expect(decideView({ now, cores: 2 }).view).toBe("wall");
+    });
+
+    it("sends reduced-motion visitors to the wall, unless they pick the film", () => {
+        expect(decideView({ now, reducedMotion: true })).toMatchObject({ view: "wall", reason: "reduced motion" });
+        expect(decideView({ now, reducedMotion: true, saveData: true }).view).toBe("text");
+        expect(decideView({ now, reducedMotion: true, override: "film" }).view).toBe("film");
     });
 
     it("lets the URL and a choice by hand win over everything, and marks them final", () => {
@@ -82,16 +88,32 @@ describe("frameVerdict (stage 3, while running)", () => {
     });
 });
 
+describe("startTier and step-down", () => {
+    it("starts phones, tablets and small machines on medium", () => {
+        expect(startTier({ coarse: true, shortSide: 390 })).toBe("medium");
+        expect(startTier({ coarse: false, shortSide: 600 })).toBe("medium");
+        expect(startTier({ coarse: false, shortSide: 900, cores: 4 })).toBe("medium");
+        expect(startTier({ coarse: false, shortSide: 900, cores: 8 })).toBe("high");
+        expect(startTier({ coarse: false, shortSide: 900 })).toBe("high");
+    });
+
+    it("steps down at 30 fps, well before the 20 fps handover", () => {
+        const frames = (ms: number) => Array.from({ length: WARMUP_FRAMES + SAMPLE_FRAMES }, () => ms);
+        expect(frameVerdict(frames(40), STEP_DOWN_MS)).toBe("slow");
+        expect(frameVerdict(frames(40))).toBe("ok");
+    });
+});
+
 describe("headScript (the inline copy that ships)", () => {
     /** Runs the serialised script against a fake browser and returns what it did. */
-    function run(opts: { search?: string; hash?: string; ua?: string; memory?: number; lang?: string; store?: Record<string, string> }, page: "film" | "cv" = "film") {
+    function run(opts: { search?: string; hash?: string; ua?: string; memory?: number; lang?: string; reduced?: boolean; store?: Record<string, string> }, page: "film" | "cv" = "film") {
         const store = new Map(Object.entries(opts.store ?? {}));
         const dataset: Record<string, string> = {};
         const calls: string[] = [];
         const location = { search: opts.search ?? "", hash: opts.hash ?? "", pathname: "/", replace: (url: string) => calls.push(url) };
         const fake = {
             document: { documentElement: { dataset } },
-            window: { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } },
+            window: { matchMedia: (q: string) => ({ matches: !!opts.reduced && q.includes("reduce") }), localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) } },
             location,
             history: { state: null, replaceState: () => {} },
             navigator: { userAgent: opts.ua ?? "Mozilla/5.0 Chrome/142", deviceMemory: opts.memory, hardwareConcurrency: 8, languages: [opts.lang ?? "en-GB"], language: opts.lang ?? "en-GB" },
@@ -114,6 +136,10 @@ describe("headScript (the inline copy that ships)", () => {
     it("does one hop only: a weak Spanish device goes straight to /cv, not through /es/", () => {
         expect(run({ memory: 2, lang: "es-ES" }).calls).toEqual(["/cv"]);
         expect(run({ memory: 8, lang: "es-ES" }).calls).toEqual(["/es/"]);
+    });
+
+    it("reads the reduced-motion preference", () => {
+        expect(run({ reduced: true }).calls).toEqual(["/cv"]);
     });
 
     it("sends old one-page links to /cv", () => {
