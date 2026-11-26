@@ -23,12 +23,13 @@ export const logos: Record<string, Logo> = {
     taxdown: { src: "/logos/taxdown.svg", source: "https://taxdown.es/ (site header)", license: "Trademark of TaxDown" },
     "axel-springer": { src: "/logos/axel-springer.svg", source: commons("Logo_Axel_Springer_SE.svg"), license: "Public domain (Wikimedia Commons)" },
     verisure: { src: "/logos/verisure.svg", source: commons("Verisure_logo.svg"), license: "Public domain (Wikimedia Commons)" },
+    partec: { src: "/logos/partec.webp", source: "https://partec.es/images/tiendas/parttec-logo-en-fondo.jpg", license: "Trademark of Partec Solutions" },
     delonia: { src: "/logos/delonia.webp", source: "https://www.delonia.com/wp-content/uploads/2022/10/LOGO_DELONIA_NEGRO.png", license: "Trademark of Delonia Software" },
     "uam-bachelor": { src: "/logos/uam.svg", source: commons("MarcaUAM_AhorizontalColor_imp.svg"), license: "Public domain (Wikimedia Commons)" },
     "uam-master": { src: "/logos/uam.svg", source: commons("MarcaUAM_AhorizontalColor_imp.svg"), license: "Public domain (Wikimedia Commons)" },
 };
 
-/** Initials for entries without a logo ("Partec Solutions" → "PS"). */
+/** Initials for entries without a logo ("Freelance Work" → "FW"). */
 export const monogram = (name: string) =>
     name
         .split(/\s+/)

@@ -76,7 +76,7 @@
     Verify: screenshots at 390 × 780 for camp, valley, trail, wall and summit, and the music still running after the switch.
 - [x] 4.18 Logos and an open-ended summit:
     - eleven logos from Wikimedia Commons (public domain) and company sites, checked for scripts and external references, optimised into `public/logos/`, with sources and terms in `src/data/logos.ts`;
-    - monograms for Partec and freelance;
+    - a monogram for freelance;
     - logos on cards, scene markers, the milestone panel and `/cv`;
     - higher peaks beyond the summit, a dashed route onwards and a "Next summit? Let's talk" email link, with new summit words.
     Verify: logo test (files exist and are mapped to real entries), and screenshots of the valley, trail, panel, summit and `/cv`.
