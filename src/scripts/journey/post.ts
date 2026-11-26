@@ -34,7 +34,7 @@ export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, c
     type Vec4 = ReturnType<typeof vec4>;
     const finish = (node: Vec4): Vec4 => {
         let out = node;
-        if (options.bloom) out = vec4(out.rgb.add(bloom(out, 0.35, 0.2, 2.2).rgb), 1);
+        if (options.bloom) out = vec4(out.rgb.add(bloom(out, 0.25, 0.2, 2.6).rgb), 1);
         return film(fxaa(out), float(0.12)) as unknown as Vec4;
     };
 

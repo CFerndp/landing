@@ -61,6 +61,8 @@ export function createAtmosphere(scene: THREE.Scene, renderer: THREE.WebGPURende
     const sky = new SkyMesh();
     sky.scale.setScalar(450000);
     sky.cloudCoverage.value = 0;
+    // A tight sun halo: the default spreads a glare over half the sky.
+    sky.mieDirectionalG.value = 0.95;
     scene.add(sky);
 
     // Stars on a far dome. Sprites, not point primitives: WebGPU only draws 1 px points.

@@ -54,12 +54,12 @@ export const LIGHT = {
     dusk: {
         sunElevation: 4, sunAzimuth: 75, keyFromSun: 1, keyColor: "#ff9a6b", keyIntensity: 2,
         skyTint: "#f2a0a8", groundTint: "#2b2533", ambient: 0.65, fogColor: "#8a6f8f", fogDensity: 0.005,
-        stars: 0.15, turbidity: 6, rayleigh: 2.4, mie: 0.008, sunDisc: 1, rays: 0.6, exposure: 0.85,
+        stars: 0.15, turbidity: 3.5, rayleigh: 2, mie: 0.002, sunDisc: 0.5, rays: 0.2, exposure: 0.65,
     },
     sunrise: {
         sunElevation: 3, sunAzimuth: 32, keyFromSun: 1, keyColor: "#f6c56b", keyIntensity: 2.6,
         skyTint: "#f2a0a8", groundTint: "#2f4a3a", ambient: 0.9, fogColor: "#d9b8c4", fogDensity: 0.0035,
-        stars: 0, turbidity: 6, rayleigh: 2.2, mie: 0.008, sunDisc: 1, rays: 1, exposure: 0.8,
+        stars: 0, turbidity: 3.5, rayleigh: 1.8, mie: 0.002, sunDisc: 0.4, rays: 0.25, exposure: 0.5,
     },
 } satisfies Record<string, LightState>;
 
