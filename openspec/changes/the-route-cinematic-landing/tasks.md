@@ -1,0 +1,75 @@
+# Tasks
+
+## 1. Spike and gate (risky shot first, on `/route-lab`)
+
+- [x] 1.1 Calibrate the test environment: record rAF fps on a blank page, the WebGL unmasked renderer string and whether `navigator.gpu.requestAdapter()` returns an adapter. Verify: numbers written into the spike notes in `design.md` § Risks.
+- [x] 1.2 Add the unlisted `src/pages/route-lab.astro` (noindex, not linked) that boots `WebGPURenderer` from `three/webgpu` after first paint, with a `?gl=1` switch for `forceWebGL`. Verify: `npm run build` passes, the page renders under both backends in Chrome with no console errors, and the gzipped size of the three.js chunk is recorded.
+- [x] 1.3 Implement `heightAt(x, z)`: a ridged fBm base plus the El Yelmo dome, the Siete Picos ridge and the Peñalara / La Maliciosa skyline. Add an instanced granite boulder field. Verify: unit tests for determinism (same seed gives the same heights) and for the landmark peaks lying within the expected bounds.
+- [x] 1.4 Build the TSL terrain material (height bands, slope rock, contour lines, aerial fog), `SkyMesh` and `RenderPipeline` (bloom, god rays, grain, FXAA). Verify: screenshots of the night and dawn states under both backends.
+- [x] 1.5 Shoot the gate sequence in one continuous take: night camp with a glowing tent and glowstick, the headlamp reveals the contour map, the map rises into the mountain, then first light on El Yelmo. Verify: a recorded GIF of the sequence.
+- [x] 1.6 Prototype the audio engine (fire, insects, wind, birds) started by the headlamp gesture, with mute stored in `localStorage`. Verify: the `AudioContext` is `running` after the gesture and `suspended` when hidden, and measured analyser RMS is above 0 for each layer.
+- [x] 1.7 Measure fps for the gate sequence on each quality tier and on both backends, and prepare 2–3 typeface pairings rendered on the scene. Verify: a results table (fps, worst frame, backend, tier, gzipped JS) for the gate review.
+- [ ] 1.8 Probe WebMCP locally on `/route-lab`: register a throwaway `get_profile` tool through `document.modelContext` behind feature detection. Verify: with `chrome://flags/#enable-webmcp-testing` on, the tool lists and runs in the WebMCP inspector; with the flag off, nothing is logged. Result noted for Cristian to decide on the origin-trial token.
+- [ ] 1.8b (Blocked on this machine: Brave on Linux loses the WebGPU device on present; fallback verified, see design.md § Gate review.) Run the WebGPU backend once on a WebGPU-capable browser (Cristian enables the WebGPU flag and relaunches): adapter probe, night and dawn screenshots, and the fps runs of 1.7. Verify: the 1.2, 1.4 and 1.7 "both backends" clauses are met; until then they were verified under WebGL2 only.
+- [x] 1.9 **GATE**: present the GIF, the fps table, the typeface options and the audio for Cristian to review and play locally. Continue only with his approval. If it fails, apply the Risks fallback (IGN heightmap, or 2.5D layers) and repeat 1.5–1.9.
+
+## 2. Text-first profile page (`/cv`)
+
+- [ ] 2.1 Create `src/pages/cv.astro` from the existing About, Experience, Education, Skills and Contact partials, with stable section anchors, a "Watch The Route" link and the CV download. Verify: `astro check` passes and `/cv` shows every data entry with JavaScript disabled.
+- [ ] 2.2 Point the Navbar section links at `/cv#…` and keep scroll-spy working there. Verify: in the browser, each nav link lands on its section and highlights.
+- [ ] 2.3 Document `/cv` in `README.md` and `.github/copilot-instructions.md`. Verify: the docs describe the page and its anchors.
+
+## 3. Chapter data and film controller
+
+- [x] 3.1 Add Vitest as a dev dependency with an `npm test` script. Verify: `npm test` runs the 1.3 terrain tests.
+- [ ] 3.2 Create `src/data/journey.ts` (chapters, altitude/year ranges, entry references) with a build-time check that every experience and education item is assigned exactly once. Verify: unit tests cover a missing entry and a duplicate entry, and the build fails on a deliberately unassigned item.
+- [ ] 3.3 Implement the typed chapter controller:
+    - hash sync through `pushState` and `popstate`;
+    - keys → / Space / ← / 1–5 / Esc;
+    - swipe and tap;
+    - wheel ignored;
+    - legacy-hash redirect to `/cv`.
+    Verify: unit tests for every navigation scenario in `specs/journey-navigation`.
+- [ ] 3.4 Build the DOM layer partials: captions, altimeter, progress indicator, Next and Back controls, "Read as text", mute toggle and the milestone panel. Verify: keyboard-only walkthrough of all chapters with visible focus, and a screen reader announces chapter changes through a live region.
+- [ ] 3.5 Document the controller, `journey.ts` and how to add an entry in `.github/copilot-instructions.md`. Verify: adding a test entry following the doc shows it in the right chapter.
+
+## 4. The five chapters
+
+- [ ] 4.1 `camp`: promote the spike opening into the film, with the name and role visible before 3D and the pointer/gyro tilt on the map. Verify: the first paint screenshot (throttled network) shows text and a glow, and the headlamp interaction works by mouse, touch and keyboard.
+- [ ] 4.2 `valley`: forest and river at blue hour, look-around, and stone cairns that open milestone panels for the UAM, Partec and Delonia entries. Verify: each cairn opens the matching data, and Escape closes the panel.
+- [ ] 4.3 `trail`: switchback camera crane and the drag-the-sun interaction, where camps light up by year (Verisure to AltoVita). Verify: dragging updates the year on the altimeter and the lit camps, and the keyboard arrows move the sun.
+- [ ] 4.4 `wall`: a granite wall with hold-to-climb (pointer and keyboard) and Alira, Hays and Comillas as "belaying others". Verify: holding ascends, releasing stops, and completion advances to the next chapter.
+- [ ] 4.5 `summit`: a sea of clouds at sunrise, GoodHabitz plus the freelance and teaching parallel path, and the "Sign the summit register" contact links. Verify: every link works, and the parallel path is visible.
+- [ ] 4.6 Konami night mode with an aurora on `/`. Verify: the sequence toggles it and Escape restores the previous lighting.
+- [ ] 4.7 Chapter audio mixes with 2 s cross-fades. Verify: analyser gains per layer match each chapter's mix after each transition.
+
+## 5. Resilience
+
+- [ ] 5.1 Implement the quality tiers with the startup probe and runtime step-down. Verify: forcing low fps (CPU throttling ×6) steps the tier down within 3 s without a crash.
+- [ ] 5.2 Build the 2D fallback: an SVG topographic map generated at build time from `heightAt`, driven by the same controller. Verify: with WebGL disabled (`--disable-webgl`) all chapters, captions and controls work.
+- [ ] 5.3 Reduced motion (cross-fades, no ambient motion) and pausing when the tab is hidden (render and audio). Verify: an emulated `prefers-reduced-motion` walkthrough, and no rAF callbacks while the tab is hidden.
+- [ ] 5.4 Weight budget. Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, and `/cv` and the blog request no three.js chunk (checked in the network panel).
+
+## 6. Visual identity restyle
+
+- [ ] 6.1 Replace the `@theme` tokens and fonts in `global.css` with the mountain palette plus neon accents, and remove Particles from `BaseLayout`. Verify: `astro check` passes, and a grep finds no hardcoded neon hexes left outside the token file.
+- [ ] 6.2 Rename and restyle the atoms (`NeonBadge` → `Badge`, `NeonButton` → `Button`), SectionTitle, Navbar, Footer, TimelineItem and the cards to use the tokens. Verify: screenshots of `/cv` and the blog at 390, 1280 and 1512 px.
+- [ ] 6.3 Restyle the blog list and post pages (no 3D). Verify: screenshots of the blog index and one post, and the lightbox still works.
+- [ ] 6.4 Update `README.md` and `.github/copilot-instructions.md` for the new tokens, component names and CSS rules. Verify: the docs match the component folder names.
+
+## 7. SEO and WebMCP
+
+- [ ] 7.1 Set `site: "https://cferndp.com"`, add `@astrojs/sitemap`, a static `robots.txt` and the per-page metadata (title, description, canonical, OG, Twitter, share image) in `BaseLayout`. Mark `/route-lab` `noindex` and exclude it from the sitemap. Verify: the built HTML of each page has a unique title and canonical, and `sitemap.xml` has no lab page.
+- [ ] 7.2 Add `src/lib/structuredData.ts` and emit `ProfilePage`/`Person` JSON-LD on `/` and `/cv` and `BlogPosting` on posts. Verify: unit test of the JSON-LD output, and the Schema.org validator reports no errors on the built pages.
+- [ ] 7.3 Add the `llms.txt` and `cv.md` endpoints rendered from `src/data`. Verify: unit test that `cv.md` contains every experience and education entry.
+- [ ] 7.4 Add `src/lib/profileQuery.ts` and `src/scripts/webmcp/` with the six tools, feature detection, `AbortController` cleanup and the optional origin-trial meta. Verify: Vitest for each tool (filters, empty results, unknown chapter error) and the parity test against `/cv` data.
+- [ ] 7.5 Verify WebMCP end to end in Chrome with the testing flag: every tool lists in the inspector and `go_to_chapter` moves the film and resolves after the transition. Verify: a recorded GIF, and no WebMCP chunk requested with the flag off.
+
+## 8. Switch over and final checks
+
+- [ ] 8.1 Replace `/` with the film, and remove `/route-lab` and the old home partial imports. Verify: `/` plays all chapters, its served HTML contains every chapter's text, old `/#experience` lands on `/cv#experience`, and the build passes.
+- [ ] 8.2 Integration QA: Lighthouse on `/`, `/cv` and the blog, a real-phone check by Cristian, and a keyboard-only run. Verify: Lighthouse SEO 100 on all of them and accessibility ≥ 95 on `/cv`, no console errors, and the phone check confirmed by Cristian.
+
+## Workflow follow-up
+
+- Archive the change once Cristian approves the final review.

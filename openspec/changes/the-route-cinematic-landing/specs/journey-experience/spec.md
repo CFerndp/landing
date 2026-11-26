@@ -1,0 +1,95 @@
+# Spec Delta
+
+## Purpose
+
+The home page tells Cristian's career as a short, interactive film: an ascent from a night camp to a sunrise summit, in five chapters that the visitor drives.
+
+## ADDED Requirements
+
+### Requirement: Five ordered chapters
+
+The home page SHALL present exactly five chapters in this order: `camp`, `valley`, `trail`, `wall`, `summit`. Each chapter SHALL show its title and a caption drawn from the site data.
+
+#### Scenario: Chapter order
+
+- **WHEN** a visitor advances from the first chapter to the end
+- **THEN** they see camp, valley, trail, wall and summit in that order, and no other chapters
+
+#### Scenario: Captions come from site data
+
+- **WHEN** an experience or education entry used by a chapter changes in the site data
+- **THEN** that chapter's caption shows the updated text after the next build, with no change to chapter code
+
+### Requirement: Career mapped onto the ascent
+
+Each experience and education entry SHALL appear in exactly one chapter. Entries that are still ongoing alongside the current job (freelance work, university teaching) SHALL be shown as a parallel path that also reaches the summit, not as a single past stop.
+
+#### Scenario: Every entry has a place
+
+- **WHEN** the film is built
+- **THEN** every experience and education entry in the site data appears in one chapter, and the build fails if an entry is unassigned
+
+#### Scenario: Parallel ongoing work
+
+- **WHEN** the visitor reaches the summit chapter
+- **THEN** freelance work and teaching are shown as ongoing alongside the Staff Engineer role
+
+### Requirement: Night camp opening
+
+The first chapter SHALL open on a dark night camp, with the visitor's name and role already readable. A single visitor action SHALL switch on a headlamp whose light reveals a topographic map with the route drawn on it; the map SHALL then rise into the 3D mountain.
+
+#### Scenario: Name readable before interaction
+
+- **WHEN** the home page first paints, before any 3D content has loaded
+- **THEN** the visitor's name, role and a call to start are visible as text
+
+#### Scenario: Headlamp reveal
+
+- **WHEN** the visitor activates "Turn on headlamp" in the camp chapter
+- **THEN** a light beam reveals the topographic map, and the map transforms into the mountain before the valley chapter starts
+
+### Requirement: Visitor-steered moments
+
+The film SHALL include at least three moments where the visitor's own input changes what is shown: looking around in the valley, dragging the sun across the sky on the trail, and holding to climb on the wall.
+
+#### Scenario: Dragging the sun
+
+- **WHEN** the visitor drags the sun along its arc in the trail chapter
+- **THEN** the light and the shown year change with the drag, and each job's camp lights up as its year is reached
+
+#### Scenario: Hold to climb
+
+- **WHEN** the visitor presses and holds in the wall chapter
+- **THEN** the climber ascends while the hold continues, stops when released, and the chapter completes when the top of the wall is reached
+
+#### Scenario: Selecting a milestone
+
+- **WHEN** the visitor selects a milestone marker in the valley or trail chapters
+- **THEN** a panel opens with that entry's role, organisation, dates and highlights as text, and it can be closed with Escape
+
+### Requirement: Altimeter continuity
+
+A persistent altimeter SHALL show an altitude in metres and a year throughout the film. Both values SHALL only increase as the visitor moves forward through chapters.
+
+#### Scenario: Altimeter rises
+
+- **WHEN** the visitor advances to a later chapter
+- **THEN** the altimeter's altitude and year are higher than in the previous chapter
+
+### Requirement: Summit call to action
+
+The final chapter SHALL offer contact, CV download, LinkedIn, GitHub and blog links as real links.
+
+#### Scenario: Contact from the summit
+
+- **WHEN** the visitor reaches the summit chapter
+- **THEN** they can reach the email link, download the CV PDF and open LinkedIn, GitHub and the blog, using mouse, touch or keyboard
+
+### Requirement: Night-mode easter egg
+
+Entering the Konami code on the home page SHALL switch the scene to a night mode with an aurora until the visitor presses Escape or reloads.
+
+#### Scenario: Konami code
+
+- **WHEN** the visitor types the Konami sequence on the home page
+- **THEN** the sky turns to night with an aurora, and Escape returns to the previous lighting

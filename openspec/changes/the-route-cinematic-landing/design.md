@@ -1,0 +1,218 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. Current state that shapes the approach:
+
+- **Site:** Astro 6 static site with Tailwind 4. Content is typed in `src/data/*`, and page sections are `.astro` partials under `src/pages/_partials/`.
+- **Styling:** components hardcode neon hex values (`#00e5ff`, `#ff2d95`, …) in scoped styles, and `global.css` owns the theme, keyframes and the Konami egg.
+- **three.js 0.187** is installed and verified in `node_modules`:
+  - `three/webgpu` exports `WebGPURenderer`, which falls back to a WebGL2 backend on its own (or always, with `forceWebGL`);
+  - `RenderPipeline` replaces the deprecated `PostProcessing` since r183;
+  - TSL display nodes exist for bloom, god rays, film grain and FXAA;
+  - `SkyMesh` and `WaterMesh` are the node-material versions of the sky and water objects.
+- **Measurements:** in this environment a simple WebGL scene ran at about 50 fps, and a heavy procedural terrain demo (MONOLITH) ran at 19 fps. Performance has to be measured from day one.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One renderer path (WebGPU with automatic WebGL2) with shaders written once in TSL.
+- The film is a thin state machine over a single persistent 3D scene. Chapters are camera, light and audio states, not separate scenes to load.
+- Every fact lives in the DOM. The canvas is decorative.
+
+**Non-Goals:**
+- Photoreal terrain, imported models or textures.
+- Free-roam navigation (walking the camera anywhere). Interactions are constrained per chapter.
+- A CMS or editable chapter content beyond `src/data/`.
+- 3D on `/cv` or the blog.
+
+## Decisions
+
+### 1. One world, five camera "shots"
+
+A single massif is built once. Each chapter defines a shot:
+- camera path (a `CatmullRomCurve3` plus look target);
+- time of day (sun elevation);
+- fog density;
+- active interaction;
+- audio mix;
+- altimeter values.
+
+Chapter changes tween between shots over 1.6–2.4 s with eased dolly or crane moves. With reduced motion they cross-fade instead.
+
+- **Why:** shared geometry, no loading between chapters, and continuous camera moves read as cinema.
+- **Alternative:** separate scenes per chapter, as the reference does. Rejected: duplicated assets, hard cuts and higher memory use.
+
+### 2. Terrain: hand-shaped landmarks on a noise base
+
+The heightfield combines a ridged fBm base, in the same family as Landscape Forge and MONOLITH, with analytic landmark functions:
+- **El Yelmo:** a granite dome with a flattened top and its characteristic crack;
+- **Siete Picos:** seven teeth along a ridge;
+- **Peñalara / La Maliciosa:** the background skyline.
+
+La Pedriza boulders are instanced, displaced icospheres (the hold-generator technique from `feat/blacklight-route`, reused).
+
+- **Why:** recognisable silhouettes at no download cost and no licence question.
+- **Alternative:** an IGN MDT heightmap, the real terrain under CC BY 4.0. Kept as an option behind the same `heightAt(x, z)` interface. It needs his approval, a download and attribution.
+
+### 3. Look: painted topographic light
+
+- **Terrain material:** a TSL node material with:
+  - height-band tint (pine, meadow, granite, snow);
+  - slope-based rock;
+  - contour lines drawn from height using `fract` on altitude and screen-space derivatives;
+  - aerial-perspective fog.
+- **Contour lines** are strong in the camp and map shots and fade to subtle as day breaks. That is the map-to-mountain link.
+- **Post:** `RenderPipeline` with bloom (neon accents and the sun), sun rays at dawn, light film grain and FXAA. The sun rays are screen-space: a radial blur of the unoccluded sky around the sun's screen position. three's `GodraysNode` was rejected because it needs a full shadow-map setup, too costly for integrated GPUs.
+- **Palette tokens:**
+  - night slate `#141a2b`, pine `#2f4a3a`, granite `#b9ad9c`;
+  - alpenglow `#f2a0a8`, dawn gold `#f6c56b`;
+  - neon accents: headlamp cyan `#00e5ff` and route pink `#ff2d95`, kept from the current brand.
+- **Type:** Bricolage Grotesque for display and text, and JetBrains Mono for altitudes and dates (chosen at the gate).
+
+### 4. Chapter map (data → scene)
+
+The new `src/data/journey.ts` lists the chapters with:
+- `id`;
+- `title`;
+- an altitude/year range;
+- `entries`: references to experience and education items.
+
+A build-time check fails if any data item is unassigned (spec: *Every entry has a place*). The draft mapping:
+
+| Chapter | Altitude · years | Entries | Interaction |
+|---|---|---|---|
+| `camp` | 1,050 m · — | name, role, location | turn on headlamp; tilt map with pointer or gyro |
+| `valley` | 1,200 m · 2011–2018 | UAM (both degrees), Partec, Delonia | look around; select stone cairns |
+| `trail` | 1,450–1,750 m · 2018–2023 | Verisure, Axel Springer, TaxDown, Ekonoke, AltoVita | drag the sun; camps light up by year |
+| `wall` | 1,750–2,050 m · 2024–2026 | Alira Health, Hays, Comillas (as "belaying others") | hold to climb |
+| `summit` | 2,428 m · 2026 | GoodHabitz, plus freelance and Comillas as the parallel path; contact | free look; "Sign the summit register" |
+
+The 2,428 m summit is Peñalara's height, a quiet nod to the inspiration.
+
+### 5. DOM layer and state machine
+
+The `.astro` partials render the captions, altimeter, progress indicator, controls, panels and the "Read as text" link as real HTML. A small typed controller owns `currentChapter`:
+- syncs `location.hash` through `pushState` and `popstate`;
+- maps input (keys, swipe, wheel ignored);
+- emits chapter events to the scene and audio modules.
+
+The scene module never owns content.
+
+- **Why:** accessible, crawlable (every chapter is in the served HTML, Decision 8), and the film degrades cleanly to the 2D fallback, which reuses the same controller.
+
+### 6. Fallback and quality tiers
+
+The film boots as follows:
+1. Check WebGPU, then WebGL2.
+2. Dynamically `import("three/webgpu")` after first paint.
+3. Run a 2 s frame-rate probe to pick a tier:
+   - **High:** DPR ≤ 1.5, bloom and god rays, grass.
+   - **Medium:** DPR 1.25, bloom only, fewer boulders.
+   - **Low:** DPR 1, no post-processing, no grass.
+
+A sustained drop below 30 fps steps down one tier. With no 3D, an inline SVG topographic map, generated at build time from the same `heightAt` function, carries the chapters.
+
+### 7. Audio synthesised with Web Audio
+
+- **Layers:**
+  - fire: filtered noise with random crackle impulses;
+  - insects: amplitude-modulated high sine clusters;
+  - wind: band-passed noise with a slow LFO;
+  - birds: frequency-modulated chirps on a scheduler.
+- Each chapter defines layer gains, and chapter changes ramp the gains over 2 s.
+- The `AudioContext` is created on the headlamp gesture, suspended when the page is hidden, and the mute state is stored in `localStorage`.
+- **Alternative:** recorded loops. Rejected: about 1–3 MB of downloads and licensing, against the weight budget.
+
+### 8. Content served twice: HTML first, film on top
+
+`/` renders every chapter as a `<section>` with its heading, caption and entries, generated from `journey.ts` and `src/data`. Without JavaScript the sections stack as a readable page. When the film boots, the controller marks one section current and hides the rest visually and makes them `inert` (so keyboard and screen readers only reach the current chapter), never with `display: none` before boot, so crawlers and the no-JS case see everything. The scene reads positions from the data, not from the DOM.
+
+- **JSON-LD** is built at build time by one helper (`src/lib/structuredData.ts`) from `src/data`, used by `/`, `/cv` and the post layout.
+- **Crawl files:** `@astrojs/sitemap` for `sitemap.xml`; static `robots.txt`; `llms.txt` and `cv.md` as Astro endpoints rendered from `src/data`, so they never drift.
+- **Share image:** a still captured from the film at the summit shot, committed as `public/og.png` (the only image the film work adds, outside the film's own budget).
+- **Why:** AI crawlers do not run JavaScript, and Google indexes rendered content more reliably when it is in the HTML. A `/cv` page alone would leave the home page thin.
+
+### 9. WebMCP layer
+
+A tiny inline check in `BaseLayout` runs `if ("modelContext" in document)` and only then dynamically imports `src/scripts/webmcp/`. The module registers the tools with one `AbortController` per page, aborted on `pagehide` (the site has no client router).
+
+- Tool handlers call pure functions in `src/lib/profileQuery.ts` over `src/data`, shared with the Vitest parity test.
+- `go_to_chapter` calls the chapter controller's `goTo(id)` and awaits its `transitionend` promise, so agents and visitors share one path.
+- The origin-trial token comes from `import.meta.env.PUBLIC_WEBMCP_OT_TOKEN` and renders as `<meta http-equiv="origin-trial">` only when set.
+- **Local test:** `chrome://flags/#enable-webmcp-testing` on localhost (a secure context), checked with the WebMCP inspector before Cristian registers the token.
+- **Why:** the draft spec is small, and exposing read-only facts is low-risk. Feature detection keeps the cost at one `in` check for everyone else.
+
+### 10. Routing and restyle
+
+- `/cv` reuses the current About, Experience, Education, Skills and Contact partials.
+- `/` handles legacy hashes on load and redirects to `/cv#…`.
+- The restyle is its own phase:
+  - new `@theme` tokens;
+  - `NeonBadge` and `NeonButton` become generic `Badge` and `Button` with accent variants;
+  - hardcoded hexes are replaced with tokens.
+- Particles are removed from `BaseLayout`, and the blog keeps a quiet static background.
+
+## Risks / Trade-offs
+
+- **[The WebGPU path renders differently from WebGL2, or the WebGL2 backend is slower]** → The spike tests both (`forceWebGL`) and compares screenshots and fps before any chapter work.
+- **[The procedural mountain looks generic, not like Pedriza]** → The spike's gate includes a dawn shot of the El Yelmo dome. If it fails, either fall back to the IGN heightmap (with his approval) or go to 2.5D layered silhouettes.
+- **[Frame rate under the 50 fps target]** → Quality tiers, instancing and capped DPR, and contour lines in the shader instead of geometry. Measure each chapter as it lands.
+- **[Frame rates measured under browser automation are not representative]** → Calibrate with a blank-page rAF probe and the GPU adapter string. Ask him to confirm on his own machine and a real phone.
+- **[Audio cannot be heard during development]** → Verify the `AudioContext` state and signal levels in code. He reviews by ear at the gate.
+- **[Losing scroll-based SEO content on `/`]** → Every chapter is served as HTML on `/` (Decision 8), `/cv` holds the full text, and both carry JSON-LD. Lighthouse SEO 100 is a gate.
+- **[WebMCP churn]** → The API is a Community Group draft behind an origin trial (Chrome 149–162), and `navigator.modelContext` was already deprecated for `document.modelContext`. All calls sit behind one adapter in `src/scripts/webmcp/`, so a rename touches one file. If the trial ends without shipping, the layer stays inert.
+- **[Hidden chapter text read as cloaking]** → The hidden chapters are the same content a visitor reaches with Next, and the no-JS view shows all of it. No text exists only for crawlers.
+- **[Breaking old `/#section` links]** → Redirect on load (spec: *Legacy anchor redirects*).
+
+### Spike notes (task 1.1, 2026-11-26)
+
+| Probe | Result |
+|---|---|
+| Browser | Brave 157 (Chromium 157), driven by the Chrome extension |
+| Blank-page rAF | 56.5 fps over 3 s, worst frame 19.5 ms |
+| WebGL2 renderer | ANGLE (Intel, Mesa Intel Graphics RPL-S, OpenGL ES 3.2) |
+| WebGPU | `navigator.gpu` exists, but `requestAdapter()` returns `null`, so here the WebGL2 backend is what runs |
+| WebMCP | `document.modelContext` absent (flag off); `navigator.modelContext` absent; secure context on localhost |
+
+Task 1.4: night and dawn rendered with no console errors under WebGL2, at 55 fps with full post-processing at 2508×885 px (DPR 1). Task 1.7 results (WebGL2 backend, Brave 157, Intel RPL-S iGPU, 2508×885 px CSS viewport, 14 s gate sequence, first 30 frames excluded). The display is 60 Hz at DPR 1, so runs at native DPR are capped at 60 fps by vsync; the forced-DPR rows push each tier to its pixel-ratio cap, as a HiDPI visitor would get.
+
+| Tier and pixel ratio | Render size | Mean frame | Avg fps | p95 frame | Worst frame |
+|---|---|---|---|---|---|
+| High @ 1 (vsync-capped) | 2508×885 | 16.7 ms | 60 | 17.4 ms | 19.6 ms |
+| Medium @ 1 (vsync-capped) | 2508×885 | 16.7 ms | 60 | 17.5 ms | 19.7 ms |
+| Low @ 1 (vsync-capped) | 2508×885 | 16.7 ms | 60 | 16.8 ms | 18 ms |
+| **High @ 1.5** | 3762×1328 | 23.3 ms | 43 | 38.9 ms | 41.1 ms |
+| **Medium @ 1.25** | 3135×1106 | 17.6 ms | 56.8 | 34 ms | 37.8 ms |
+| High @ 1, sun in frame, rays on | 2508×885 | 22.9 ms | 43.6 | 37 ms | 39.1 ms |
+| **High @ 1.5, sun in frame, rays on** | 3762×1328 | 52.3 ms | **19.1** | 66.7 ms | 83.3 ms |
+
+- The sun stays out of frame in the gate sequence, so the ray graph is off there. Before graphs were swapped, the sequence ran at 32.6 fps (32 ray samples) and 38 fps (16 samples) at DPR 1.
+- Swapping to the ray graph mid-film caused no compile hitch: the frames around the swap were 12–40 ms.
+- **Finding:** full-resolution sun rays are too expensive for integrated GPUs at HiDPI.
+- **Gate decision (Cristian):** render the rays at reduced resolution. Both ray passes now run at a quarter of the drawing-buffer resolution, and the samples went back to 32. Measured in the same session at High @ 1.5 with the sun in frame: 33.7 ms per frame with the rays off and 35.6 ms with them on, so the rays add about 2 ms, against about 29 ms at full resolution. The look is unchanged.
+- After the WebGPU flag was enabled, absolute numbers on this machine dropped for every tier, including the tier without rays (Medium @ 1: 60 → 46.8 fps; High @ 1 sequence: 60 → 45.1 fps; blank page still 60.4 fps). The code path did not change, so that is the environment. Compare costs within one session, not across sessions.
+
+### Gate review (task 1.9, 2026-11-26)
+
+- **Typeface:** option 2, Bricolage Grotesque (display and text) with JetBrains Mono (altitudes, dates). It replaces the open question in § 3.
+- **Sun rays:** reduced resolution (above).
+- **Commits:** one per phase.
+- **WebGPU (task 1.8b):** with the flag on, Brave 157 picks the NVIDIA RTX 4070 Laptop GPU (Intel iGPU for WebGL2). The device is lost on canvas presentation (Dawn Vulkan `ImportMemory`: "Requested allocation size … is smaller than the image requires"), even for a bare clear pass at 800×600 without three.js. It is a browser or driver fault on this Linux hybrid-GPU setup, not in the scene. Consequences:
+  - The renderer now handles device loss: it stops, disposes, restarts on a fresh canvas with WebGL2 (a canvas cannot change context type), and remembers the failure for the session so the next load goes straight to WebGL2.
+  - The WebGPU rendering and fps clauses are still unverified. They need another WebGPU machine (Chrome on macOS or Windows).
+
+Scene chunk: 243 KB gzipped (budget 400 KB), loaded after first paint. The post pipeline swaps to a graph without sun rays whenever the sun is out of frame, because the ray pass is the main cost.
+
+Consequence: the WebGPU path cannot be measured on this machine; Cristian checks it on a WebGPU-capable browser at the gate. Origin-trial tokens are a Chrome and Edge mechanism; whether Brave honours them or ships WebMCP is unverified.
+
+## Migration Plan
+
+1. Build the spike on a separate route (`/route-lab`, not linked or indexed) and keep `/` unchanged until the gate passes.
+2. Add `/cv` before replacing `/`, so the text content never disappears.
+3. Swap `/` to the film, add the legacy-hash redirects, then restyle.
+4. **Rollback:** the change lives on `feat/la-ruta`. Reverting the `/` swap commit restores the old home, because `/cv` and the data are independent.
+
+## Open Questions
+
+- The IGN heightmap: only if the hand-shaped landmarks fail the gate.
