@@ -1,6 +1,6 @@
 export const profile = {
   name: "Cristian Fernandez",
-  subtitle: "Tech Lead & Senior Fullstack Developer",
+  subtitle: "Staff Engineer & Tech Lead",
   location: "📍 Madrid, Spain",
   tagline:
     "Leading engineering teams and architecting scalable solutions — from technical strategy to hands-on development across the full stack.",
@@ -18,7 +18,7 @@ export const profile = {
   ],
 
   details: [
-    { label: "STATUS", value: "Tech Lead & Fullstack Developer" },
+    { label: "STATUS", value: "Staff Engineer at GoodHabitz" },
     { label: "LOCATION", value: "Madrid, Spain" },
     { label: "FOCUS", value: "React · Django · Node.js · Architecture" },
     { label: "SPECIALTIES", value: "Technical Leadership · System Design" },

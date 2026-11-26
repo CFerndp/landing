@@ -13,9 +13,13 @@ const { date, role, company, items } = Astro.props;
     <div class="tl-date font-mono">{date}</div>
     <div class="tl-role font-orbitron">{role}</div>
     <div class="tl-company">{company}</div>
-    <ul class="neon-list tl-desc">
-        {items.map((bullet) => <li>{bullet}</li>)}
-    </ul>
+    {
+        items.length > 0 && (
+            <ul class="neon-list tl-desc">
+                {items.map((bullet) => <li>{bullet}</li>)}
+            </ul>
+        )
+    }
 </div>
 
 <style>

@@ -7,6 +7,21 @@ export interface ExperienceItem {
 
 export const experience: ExperienceItem[] = [
   {
+    date: "2026 — Present",
+    role: "Staff Engineer",
+    company: "GoodHabitz",
+    items: [],
+  },
+  {
+    date: "2026",
+    role: "Fullstack Developer",
+    company: "Hays",
+    items: [
+      "Delivering fullstack solutions powered by AI for client projects",
+      "Setting up AI tooling to support new ways of working",
+    ],
+  },
+  {
     date: "2025 — Present",
     role: "Associate Professor",
     company: "Comillas University",
