@@ -25,18 +25,18 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        {
-            locale === "en" && (
-                <script is:inline define:vars={{ esPath: paths.es }}>
-                    // First visit with a Spanish browser goes to the Spanish film, unless a language was chosen by hand.
-                    try {
-                        var chosen = localStorage.getItem("route:lang");
-                        var first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
-                        if (!chosen && /^es\b/i.test(first)) location.replace(esPath + location.hash);
-                    } catch (e) {}
-                </script>
-            )
-        }
+        <script is:inline define:vars={{ esPath: paths.es, isEnglish: locale === "en" }}>
+            // Links to the old one-page home (/#experience…) now live on /cv.
+            if (/^#(about|experience|education|skills|contact)$/.test(location.hash)) location.replace("/cv" + location.hash);
+            // First visit with a Spanish browser goes to the Spanish film, unless a language was chosen by hand.
+            else if (isEnglish) {
+                try {
+                    var chosen = localStorage.getItem("route:lang");
+                    var first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+                    if (!chosen && /^es\b/i.test(first)) location.replace(esPath + location.hash);
+                } catch (e) {}
+            }
+        </script>
         {noindex && <meta name="robots" content="noindex, nofollow" />}
         <title>{t.pageTitle}</title>
         <meta name="description" content={t.description} />

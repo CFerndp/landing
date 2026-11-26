@@ -101,7 +101,7 @@
 
 ## 7. SEO and WebMCP
 
-- [ ] 7.1 Set `site: "https://cferndp.com"`, add `@astrojs/sitemap`, a static `robots.txt` and the per-page metadata (title, description, canonical, OG, Twitter, share image) in `BaseLayout`. Mark `/route-lab` `noindex` and exclude it from the sitemap. Verify: the built HTML of each page has a unique title and canonical, and `sitemap.xml` has no lab page.
+- [ ] 7.1 Set `site: "https://cferndp.com"`, add `@astrojs/sitemap`, a static `robots.txt` and the per-page metadata (title, description, canonical, OG, Twitter, share image) in `BaseLayout`. Verify: the built HTML of each page has a unique title and canonical.
 - [ ] 7.2 Add `src/lib/structuredData.ts` and emit `ProfilePage`/`Person` JSON-LD on `/` and `/cv` and `BlogPosting` on posts. Verify: unit test of the JSON-LD output, and the Schema.org validator reports no errors on the built pages.
 - [ ] 7.3 Add the `llms.txt` and `cv.md` endpoints rendered from `src/data`. Verify: unit test that `cv.md` contains every experience and education entry.
 - [ ] 7.4 Add `src/lib/profileQuery.ts` and `src/scripts/webmcp/` with the six tools, feature detection, `AbortController` cleanup and the optional origin-trial meta. Verify: Vitest for each tool (filters, empty results, unknown chapter error) and the parity test against `/cv` data.
@@ -109,7 +109,7 @@
 
 ## 8. Switch over and final checks
 
-- [ ] 8.1 Replace `/` with the film, and remove `/route-lab` and the old home partial imports. Verify: `/` plays all chapters, its served HTML contains every chapter's text, old `/#experience` lands on `/cv#experience`, and the build passes.
+- [x] 8.1 Replace `/` with the film, and remove `/route-lab` and the old home partial imports. Verify: `/` plays all chapters, its served HTML contains every chapter's text, old `/#experience` lands on `/cv#experience`, and the build passes.
 - [ ] 8.2 Integration QA: Lighthouse on `/`, `/cv` and the blog, a real-phone check by Cristian, and a keyboard-only run. Verify: Lighthouse SEO 100 on all of them and accessibility ≥ 95 on `/cv`, no console errors, and the phone check confirmed by Cristian.
 
 ## Workflow follow-up

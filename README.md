@@ -63,15 +63,15 @@ src/
 │   │   ├── CvHeader/
 │   │   ├── Education/
 │   │   ├── Experience/
-│   │   ├── Hero/
+│   │   ├── RouteFilm/      # The Route's DOM layer (every chapter as real HTML)
+│   │   ├── RouteScene/     # /cv WebGL climbing-wall backdrop
 │   │   └── Skills/
 │   ├── blog/
 │   │   ├── index.astro     # Blog listing with category filters
 │   │   └── [slug].astro    # Individual post page
 │   ├── cv.astro            # Text-first profile (/cv)
-│   ├── route-lab.astro     # The Route, English (unlisted lab page until it replaces /)
-│   ├── es/route-lab.astro  # The Route, Spanish
-│   └── index.astro         # Home page
+│   ├── es/index.astro      # The Route, Spanish
+│   └── index.astro         # Home: The Route, English
 ├── styles/
 │   └── global.css          # @theme tokens, keyframes, global utilities
 └── content.config.ts       # Content Collection schema

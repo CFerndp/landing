@@ -85,7 +85,7 @@ Page-level sections that are **not globally reusable** — they belong to a spec
 
 ```
 _partials/
-├── Hero/
+├── RouteFilm/      # The Route (home): every chapter as real HTML, driven by src/scripts/journey/
 ├── About/
 ├── Experience/
 ├── Education/
