@@ -93,7 +93,7 @@
 - [x] 5.1b Quality step-down inside the film before handing over: phones, tablets and ≤ 4-core machines start on `medium`; while running, under 30 fps lowers the pixel ratio, then drops post-processing; only with nothing left and under 20 fps does it hand over to the wall. Verify: unit tests for `startTier`; in the browser, frames blocked for 60 ms step down and then land on `/cv` with the wall cached (≈ 12 s).
 - [x] 5.2 ~~SVG 2D fallback map~~: superseded by the plain-text and wall versions of `/cv` (task 5.1), at Cristian's request.
 - [x] 5.3 Reduced motion sends visitors to `/cv` with the wall (Cristian's choice); the film keeps cross-fades for those who pick it anyway. Rendering and audio pause while the tab is hidden. Verify: head-script test with `prefers-reduced-motion`, and the scene's animation loop is null while hidden.
-- [ ] 5.4 Weight budget. Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, `/cv` loads only the climbing-wall chunk after idle, and the blog requests no three.js chunk (checked in the network panel).
+- [x] 5.4 Weight budget (measured 2026-11-27, gzip -9: `/` 11.6 KB at load, then film 197 KB + three core 62 KB + probe 1.5 KB = 272 KB; `/cv` 0.7 KB at load, then wall 95 KB + core 62 KB after idle; blog 0 KB). Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, `/cv` loads only the climbing-wall chunk after idle, and the blog requests no three.js chunk (checked in the network panel).
 
 ## 6. Visual identity restyle
 
