@@ -53,7 +53,6 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
     </head>
     <body>
         <RouteFilm locale={locale} otherHref={paths[otherLocale]} homeHref={paths[locale]} />
-        <p class="lab-status" aria-hidden="true"><span id="route-lab-status">Starting…</span> · <span id="route-lab-webmcp">WebMCP: checking…</span></p>
 
         <script>
             import { mountFilm } from "../../scripts/journey/film";
@@ -62,8 +61,6 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
 
             const root = document.querySelector("[data-film]") as HTMLElement;
             const canvas = root.querySelector("[data-film-canvas]") as HTMLCanvasElement;
-            const status = document.getElementById("route-lab-status") as HTMLElement;
-            const webmcpStatus = document.getElementById("route-lab-webmcp") as HTMLElement;
             const params = new URLSearchParams(location.search);
             const tierParam = params.get("tier");
             const tier = tierParam === "medium" || tierParam === "low" ? tierParam : "high";
@@ -95,17 +92,11 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             });
             void film.controller.start();
 
-            // WebMCP probe (task 1.8): load the module only when the API exists.
+            // WebMCP (task 1.8 spike): registers a read-only get_profile tool when the browser offers the API.
             if ("modelContext" in document) {
                 import("../../scripts/journey/webmcpProbe")
                     .then(({ probeWebMCP }) => probeWebMCP())
-                    .then((result) => (webmcpStatus.textContent = `WebMCP: ${result}`))
-                    .catch((error: unknown) => {
-                        console.error("[route-lab] WebMCP registration failed", error);
-                        webmcpStatus.textContent = "WebMCP: registration failed";
-                    });
-            } else {
-                webmcpStatus.textContent = "WebMCP: unsupported";
+                    .catch((error: unknown) => console.error("[route] WebMCP registration failed", error));
             }
 
             let generation = 0;
@@ -122,13 +113,10 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                             onDeviceLost: (reason) => {
                                 // A lost WebGPU device (seen with Linux hybrid GPUs) falls back to WebGL2
                                 // on a fresh canvas: a canvas cannot switch context type.
-                                console.warn("[route-lab] GPU device lost, restarting on WebGL2:", reason);
+                                console.warn("[route] GPU device lost, restarting on WebGL2:", reason);
                                 sessionStorage.setItem(WEBGPU_FAILED_KEY, "1");
                                 scene = null;
-                                if (useWebGL) {
-                                    status.textContent = "3D failed to start";
-                                    return;
-                                }
+                                if (useWebGL) return;
                                 const fresh = target.cloneNode(false) as HTMLCanvasElement;
                                 target.replaceWith(fresh);
                                 boot(fresh, true);
@@ -147,15 +135,13 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
                         started.setShot(chapter, chapter === "camp" && !opened ? { headlamp: 0 } : {});
                         (window as unknown as { routeLab?: object }).routeLab = started.debug;
                         document.documentElement.classList.add("scene-ready");
-                        status.textContent = `${started.info.backend} · ${started.info.renderer}`;
                         film.attachAudio(started.audio);
                         // Sound that was on before a language switch carries on. If the browser still wants a
                         // gesture, the context waits and the first click or key resumes it.
                         if (wantsAudio || soundWasOn()) void started.startAudio();
                     })
                     .catch((error: unknown) => {
-                        console.error("[route-lab] startup failed", error);
-                        status.textContent = "3D failed to start";
+                        console.error("[route] startup failed", error);
                     });
             }
 
@@ -179,21 +165,6 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             body {
                 margin: 0;
                 background: #141a2b;
-            }
-            @media (max-width: 640px) {
-                .lab-status {
-                    display: none;
-                }
-            }
-            .lab-status {
-                position: fixed;
-                right: 0.75rem;
-                top: 3.2rem;
-                z-index: 3;
-                margin: 0;
-                font: 11px/1.4 ui-monospace, monospace;
-                color: #e8e4dc;
-                opacity: 0.45;
             }
         </style>
     </body>

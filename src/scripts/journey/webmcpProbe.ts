@@ -33,6 +33,6 @@ export async function probeWebMCP(): Promise<"registered" | "unsupported"> {
         },
         { signal: controller.signal },
     );
-    console.info("[route-lab] WebMCP tool registered: get_profile");
+    console.info("[route] WebMCP tool registered: get_profile");
     return "registered";
 }
