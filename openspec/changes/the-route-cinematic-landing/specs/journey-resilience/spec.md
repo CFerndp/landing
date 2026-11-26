@@ -42,7 +42,7 @@ The site SHALL give each visitor one of three versions, chosen from the device's
 #### Scenario: The film is too slow
 
 - **WHEN** the running film's median frame time after warming up is over 50 ms (under 20 fps)
-- **THEN** the visitor is moved to the wall version, and the next visits start there
+- **THEN** the visitor is moved to the wall version, and the next visits start there (see Adaptive quality for the tiers tried first)
 
 #### Scenario: GPU device lost
 
@@ -63,6 +63,20 @@ The site SHALL give each visitor one of three versions, chosen from the device's
 
 - **WHEN** a search engine or link-preview bot opens `/`
 - **THEN** it is never redirected and reads every chapter in the served HTML
+
+### Requirement: Adaptive quality
+
+The film SHALL measure frame rate while running and SHALL lower its rendering quality when it stays below 30 frames per second, before handing over to the wall version.
+
+#### Scenario: Slow device
+
+- **WHEN** the frame rate stays below 30 fps for 3 seconds
+- **THEN** the scene switches to a lower quality tier and keeps running
+
+#### Scenario: Lowest tier still too slow
+
+- **WHEN** the scene is already on the lowest tier and its median frame time is over 50 ms
+- **THEN** the visitor is moved to the wall version
 
 ### Requirement: Reduced motion
 

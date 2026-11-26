@@ -194,5 +194,5 @@ The film SHALL say where it takes place: a place indicator next to the altimeter
 #### Scenario: Peak labels
 
 - **WHEN** a named peak is in view and not under the chapter text or the top bar
-- **THEN** its name and elevation float over its summit, and the peak the climber stands on is not labelled
+- **THEN** its name and elevation float over its summit; on the summit, where the other peaks lie under the cloud sea, no peak is labelled
 

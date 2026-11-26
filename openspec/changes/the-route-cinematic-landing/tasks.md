@@ -85,11 +85,12 @@
 
 - [x] 4.19 Bring the climbing-wall backdrop from `feat/blacklight-route` to `/cv`: one hold per experience card, left column with the wall on the right from 1240 px, ambient behind a veil below that (no tags, faint rope), and the navbar switching to the menu button under 900 px. Verify: `/cv` at 390, 820, 1024 and 2500 px with no horizontal scroll and all nav links reachable.
 
-- [x] 4.20 Say where the film is: a place link next to the altimeter (La Pedriza / El Yelmo / Peñalara, to Wikipedia in the film's language) and labels with the real name and elevation of El Yelmo, Siete Picos, La Maliciosa and Peñalara. Verify: labels in the valley, trail and summit shots, none on the summit under the climber, and the short place name on a 390 px screen.
+- [x] 4.20 Say where the film is: a place link next to the altimeter (La Pedriza / El Yelmo / Peñalara, to Wikipedia in the film's language) and labels with the real name and elevation of El Yelmo, Siete Picos, La Maliciosa and Peñalara. Verify: labels in the valley and trail shots, none over the summit's cloud sea, and the short place name on a 390 px screen.
 
 ## 5. Resilience
 
-- [x] 5.1 Choose the version per device in three stages (design § 19): head signals, a GPU probe before any three.js download, and the frame-time check while running. Replaces the in-film quality step-down. Verify: Vitest for `decideView`, `gpuVerdict`, `frameVerdict` and the shipped head script; on the production build `?view=text` requests no three.js, `?view=wall` no film chunk, and each takes one navigation.
+- [x] 5.1 Choose the version per device in three stages (design § 19): head signals, a GPU probe before any three.js download, and the frame-time check while running. Verify: Vitest for `decideView`, `gpuVerdict`, `frameVerdict` and the shipped head script; on the production build `?view=text` requests no three.js, `?view=wall` no film chunk, and each takes one navigation.
+- [ ] 5.1b Quality step-down inside the film before handing over: start phones and small GPUs on `medium`, and step `high` → `medium` → `low` when frames stay slow, so the wall is the last resort, not the first. Verify: CPU throttling ×6 steps the tier down within 3 s without a crash, and the handover to the wall only happens on `low`.
 - [x] 5.2 ~~SVG 2D fallback map~~: superseded by the plain-text and wall versions of `/cv` (task 5.1), at Cristian's request.
 - [ ] 5.3 Reduced motion (cross-fades, no ambient motion) and pausing when the tab is hidden (render and audio). Verify: an emulated `prefers-reduced-motion` walkthrough, and no rAF callbacks while the tab is hidden.
 - [ ] 5.4 Weight budget. Verify: the gzipped JS for `/` beyond the baseline is ≤ 400 KB, `/cv` loads only the climbing-wall chunk after idle, and the blog requests no three.js chunk (checked in the network panel).

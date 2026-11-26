@@ -500,8 +500,8 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
                 peak: true,
                 x: (projected.x * 0.5 + 0.5) * window.innerWidth,
                 y: (1 - (projected.y * 0.5 + 0.5)) * window.innerHeight,
-                // On the summit the climber stands on Peñalara: the altimeter already says so.
-                visible: !(current === "summit" && p.id === "peak-penalara") && projected.z < 1 && Math.abs(projected.x) < 0.9 && Math.abs(projected.y) < 0.92,
+                // On the summit the other peaks lie under the cloud sea, and the climber stands on Peñalara.
+                visible: current !== "summit" && projected.z < 1 && Math.abs(projected.x) < 0.9 && Math.abs(projected.y) < 0.92,
             };
         });
         options.onMarkers(

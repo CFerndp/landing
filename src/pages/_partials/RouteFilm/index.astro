@@ -270,7 +270,7 @@ const firstPlace = placeOf(journey.chapters[0].id);
             <span class="altimeter__value" data-altimeter-year>{first.altimeter.year}</span>
             <a class="place" data-place-link href={firstPlace.url} target="_blank" rel="noopener" hreflang={locale} aria-label={firstPlace.about} title={firstPlace.about}>
                 <svg class="place__pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 0 0-6-6zm0 8.5A2.5 2.5 0 1 1 6 3.5a2.5 2.5 0 0 1 0 5z" /></svg>
-                <span class="place__name" data-place-name>{firstPlace.name.split(", ")[0]}</span><span class="place__region" data-place-region>, {firstPlace.name.split(", ")[1]}</span>
+                <span><span data-place-name>{firstPlace.name.split(", ")[0]}</span><span class="place__region" data-place-region>, {firstPlace.name.split(", ")[1]}</span></span>
             </a>
         </p>
         <nav class="progress" aria-label={t.chapters}>
