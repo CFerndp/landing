@@ -9,7 +9,7 @@
 - [x] 1.5 Shoot the gate sequence in one continuous take: night camp with a glowing tent and glowstick, the headlamp reveals the contour map, the map rises into the mountain, then first light on El Yelmo. Verify: a recorded GIF of the sequence.
 - [x] 1.6 Prototype the audio engine (fire, insects, wind, birds) started by the headlamp gesture, with mute stored in `localStorage`. Verify: the `AudioContext` is `running` after the gesture and `suspended` when hidden, and measured analyser RMS is above 0 for each layer.
 - [x] 1.7 Measure fps for the gate sequence on each quality tier and on both backends, and prepare 2–3 typeface pairings rendered on the scene. Verify: a results table (fps, worst frame, backend, tier, gzipped JS) for the gate review.
-- [ ] 1.8 Probe WebMCP locally on `/route-lab`: register a throwaway `get_profile` tool through `document.modelContext` behind feature detection. Verify: with `chrome://flags/#enable-webmcp-testing` on, the tool lists and runs in the WebMCP inspector; with the flag off, nothing is logged. Result noted for Cristian to decide on the origin-trial token.
+- [x] 1.8 Probe WebMCP locally on `/route-lab`: register a throwaway `get_profile` tool through `document.modelContext` behind feature detection. Verify: with `chrome://flags/#enable-webmcp-testing` on, the tool lists and runs in the WebMCP inspector; with the flag off, nothing is logged. Result noted for Cristian to decide on the origin-trial token.
 - [x] 1.8b (The discrete GPU loses the device in Brave on Linux; verified on the iGPU with `?gpu=low`, see design.md § Gate review.) Run the WebGPU backend once on a WebGPU-capable browser (Cristian enables the WebGPU flag and relaunches): adapter probe, night and dawn screenshots, and the fps runs of 1.7. Verify: the 1.2, 1.4 and 1.7 "both backends" clauses are met; until then they were verified under WebGL2 only.
 - [x] 1.9 **GATE**: present the GIF, the fps table, the typeface options and the audio for Cristian to review and play locally. Continue only with his approval. If it fails, apply the Risks fallback (IGN heightmap, or 2.5D layers) and repeat 1.5–1.9.
 
@@ -104,11 +104,13 @@
 
 ## 7. SEO and WebMCP
 
-- [ ] 7.1 Set `site: "https://cferndp.com"`, add `@astrojs/sitemap`, a static `robots.txt` and the per-page metadata (title, description, canonical, OG, Twitter, share image) in `BaseLayout`. Verify: the built HTML of each page has a unique title and canonical.
-- [ ] 7.2 Add `src/lib/structuredData.ts` and emit `ProfilePage`/`Person` JSON-LD on `/` and `/cv` and `BlogPosting` on posts. Verify: unit test of the JSON-LD output, and the Schema.org validator reports no errors on the built pages.
-- [ ] 7.3 Add the `llms.txt` and `cv.md` endpoints rendered from `src/data`. Verify: unit test that `cv.md` contains every experience and education entry.
-- [ ] 7.4 Add `src/lib/profileQuery.ts` and `src/scripts/webmcp/` with the six tools, feature detection, `AbortController` cleanup and the optional origin-trial meta. Verify: Vitest for each tool (filters, empty results, unknown chapter error) and the parity test against `/cv` data.
-- [ ] 7.5 Verify WebMCP end to end in Chrome with the testing flag: every tool lists in the inspector and `go_to_chapter` moves the film and resolves after the transition. Verify: a recorded GIF, and no WebMCP chunk requested with the flag off.
+- [x] 7.1 Set `site: "https://cferndp.com"`, add `@astrojs/sitemap`, a static `robots.txt` and the per-page metadata (title, description, canonical, OG, Twitter, share image) in `BaseLayout`. Verify: the built HTML of each page has a unique title and canonical.
+- [x] 7.2 Add `src/lib/structuredData.ts` and emit `ProfilePage`/`Person` JSON-LD on `/` and `/cv` and `BlogPosting` on posts. Verify: unit test of the JSON-LD output, and the Schema.org validator reports no errors on the built pages.
+- [x] 7.3 Add the `llms.txt` and `cv.md` endpoints rendered from `src/data`. Verify: unit test that `cv.md` contains every experience and education entry.
+- [x] 7.4 Add `src/lib/profileQuery.ts` and `src/scripts/webmcp/` with the six tools, feature detection, `AbortController` cleanup and the optional origin-trial meta. Verify: Vitest for each tool (filters, empty results, unknown chapter error) and the parity test against `/cv` data.
+- [x] 7.5 (2026-11-27: verified with `document.modelContext.getTools/executeTool` on the production build — 6 tools on `/`, 5 elsewhere, `go_to_chapter` resolved after the 4.5 s transition with `#wall`, unknown chapter rejected; GIF not recorded.) Verify WebMCP end to end in Chrome with the testing flag: every tool lists in the inspector and `go_to_chapter` moves the film and resolves after the transition. Verify: a recorded GIF, and no WebMCP chunk requested with the flag off.
+
+- [x] 7.6 Canonical form without a trailing slash (`trailingSlash: "never"`), matching how production serves `/blog`; `/es` instead of `/es/`. Unique Spanish title. Share image `public/og/route.jpg` (valley still, 1200×630). Posts use their first image. `/blog/posts.json` feeds the blog tools. Verify: built canonicals, hreflang and sitemap all slashless.
 
 ## 8. Switch over and final checks
 

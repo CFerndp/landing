@@ -4,6 +4,7 @@ import Navbar from "../../components/organisms/Navbar/index.astro";
 import Footer from "../../components/organisms/Footer/index.astro";
 import NeonBadge from "../../components/atoms/NeonBadge/index.astro";
 import { getCollection, render } from "astro:content";
+import { blogPosting } from "../../lib/structuredData";
 
 export async function getStaticPaths() {
     const posts = await getCollection("blog", ({ data }) => !data.draft);
@@ -16,6 +17,11 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 
+const url = new URL(`/blog/${post.id}`, Astro.site).href;
+// The post's first image is its share image; otherwise the film still.
+const firstImage = post.body?.match(/!\[[^\]]*\]\((\/[^)\s]+)\)/)?.[1];
+const image = firstImage ?? "/og/route.jpg";
+
 const formattedDate = post.data.pubDate.toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -26,6 +32,20 @@ const formattedDate = post.data.pubDate.toLocaleDateString("en-US", {
 <BaseLayout
     title={`${post.data.title} — Cristian Fernandez`}
     description={post.data.description}
+    type="article"
+    image={image}
+    imageAlt={post.data.title}
+    published={post.data.pubDate}
+    structuredData={[
+        blogPosting({
+            url,
+            title: post.data.title,
+            description: post.data.description,
+            published: post.data.pubDate,
+            image: new URL(image, Astro.site).href,
+            tags: post.data.tags,
+        }),
+    ]}
 >
     <Navbar />
 

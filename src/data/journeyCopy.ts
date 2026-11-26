@@ -227,7 +227,7 @@ export const journeyCopy: Record<Locale, FilmCopy> = {
     },
     es: {
         ui: {
-            pageTitle: "Cristian Fernandez — Staff Engineer",
+            pageTitle: "Cristian Fernandez — Staff Engineer · La ruta",
             description: "La Ruta: la carrera de Cristian Fernandez, Staff Engineer y Tech Lead en Madrid, contada como una ascensión por la Sierra de Guadarrama.",
             role: "Staff Engineer y Tech Lead",
             location: "Madrid, España",

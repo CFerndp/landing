@@ -6,6 +6,8 @@
 import RouteFilm from "../../pages/_partials/RouteFilm/index.astro";
 import { journeyCopy, type Locale } from "../../data/journeyCopy";
 import { headScript } from "../../lib/viewHead";
+import SeoMeta from "../../components/atoms/SeoMeta/index.astro";
+import { profilePage } from "../../lib/structuredData";
 
 interface Props {
     locale: Locale;
@@ -28,12 +30,16 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <!-- Picks film, climbing wall or plain text before anything paints (src/lib/view.ts). -->
         <script is:inline set:html={headScript({ page: "film", cvPath: "/cv", esPath: paths.es, isEnglish: locale === "en" })} />
-        {noindex && <meta name="robots" content="noindex, nofollow" />}
         <title>{t.pageTitle}</title>
-        <meta name="description" content={t.description} />
-        <link rel="alternate" hreflang="en" href={absolute(paths.en)} />
-        <link rel="alternate" hreflang="es" href={absolute(paths.es)} />
-        <link rel="alternate" hreflang="x-default" href={absolute(paths.en)} />
+        <SeoMeta
+            title={t.pageTitle}
+            description={t.description}
+            type="profile"
+            locale={locale}
+            noindex={noindex}
+            alternates={{ en: paths.en, es: paths.es, "x-default": paths.en }}
+            structuredData={[profilePage(absolute(paths[locale]), t.pageTitle, locale)]}
+        />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -88,10 +94,17 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             });
             void film.controller.start();
 
-            // WebMCP (task 1.8 spike): registers a read-only get_profile tool when the browser offers the API.
+            // WebMCP tools, plus go_to_chapter on the film. The module loads only where the API exists.
             if ("modelContext" in document) {
-                import("../../scripts/journey/webmcpProbe")
-                    .then(({ probeWebMCP }) => probeWebMCP())
+                import("../../scripts/webmcp/register")
+                    .then(({ registerTools }) =>
+                        registerTools({
+                            goToChapter: async (id) => {
+                                await film.controller.goTo(id, "agent");
+                                return document.getElementById(id)?.dataset.title ?? id;
+                            },
+                        }),
+                    )
                     .catch((error: unknown) => console.error("[route] WebMCP registration failed", error));
             }
 

@@ -118,7 +118,7 @@ describe("headScript (the inline copy that ships)", () => {
             history: { state: null, replaceState: () => {} },
             navigator: { userAgent: opts.ua ?? "Mozilla/5.0 Chrome/142", deviceMemory: opts.memory, hardwareConcurrency: 8, languages: [opts.lang ?? "en-GB"], language: opts.lang ?? "en-GB" },
         };
-        const source = headScript(page === "film" ? { page, cvPath: "/cv", esPath: "/es/", isEnglish: true } : { page, cvPath: "/cv" });
+        const source = headScript(page === "film" ? { page, cvPath: "/cv", esPath: "/es", isEnglish: true } : { page, cvPath: "/cv" });
         new Function(...Object.keys(fake), source)(...Object.values(fake));
         return { dataset, calls, store };
     }
@@ -135,7 +135,7 @@ describe("headScript (the inline copy that ships)", () => {
 
     it("does one hop only: a weak Spanish device goes straight to /cv, not through /es/", () => {
         expect(run({ memory: 2, lang: "es-ES" }).calls).toEqual(["/cv"]);
-        expect(run({ memory: 8, lang: "es-ES" }).calls).toEqual(["/es/"]);
+        expect(run({ memory: 8, lang: "es-ES" }).calls).toEqual(["/es"]);
     });
 
     it("reads the reduced-motion preference", () => {

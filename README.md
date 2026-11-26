@@ -155,6 +155,13 @@ The home film tells the career as a climb in five chapters, rendered with three.
 
 The header links back to the home film ("Watch The Route") and offers the CV PDF. The navbar section links point here.
 
+### Search, AI and WebMCP
+
+- `astro.config.mjs` sets `site: "https://cferndp.com"` and `trailingSlash: "never"` (production serves `/cv`, `/blog` without a redirect). `@astrojs/sitemap` writes `sitemap-index.xml`; `public/robots.txt` points to it.
+- Every page's `<head>` goes through `components/atoms/SeoMeta`: description, canonical, Open Graph, Twitter card, hreflang, JSON-LD and the optional WebMCP origin-trial meta (`PUBLIC_WEBMCP_OT_TOKEN` at build time). The default share image is `public/og/route.jpg` (1200×630); posts use their first image.
+- `src/lib/profileQuery.ts` is the single source for `/cv.md`, `/llms.txt`, `src/lib/structuredData.ts` (ProfilePage/Person, BlogPosting) and the WebMCP tools. `src/lib/posts.ts` builds the post summaries; `/blog/posts.json` serves them to the browser.
+- WebMCP (`src/scripts/webmcp/`): `tools.ts` defines `get_profile`, `get_experience`, `get_skills`, `list_blog_posts`, `open_blog_post` and, on the film, `go_to_chapter`; `register.ts` loads only when `"modelContext" in document`.
+
 ### BaseLayout
 
 Every page wraps its content with `BaseLayout`. The layout automatically provides:

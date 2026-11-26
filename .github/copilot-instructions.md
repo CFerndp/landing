@@ -355,6 +355,18 @@ Do **not** place post images inside `src/` — they must live in `public/blog/[s
 
 ---
 
+## Search, AI and WebMCP
+
+- `astro.config.mjs` sets `site: "https://cferndp.com"` and `trailingSlash: "never"` (production serves `/cv`, `/blog` without a redirect). `@astrojs/sitemap` writes `sitemap-index.xml`; `public/robots.txt` points to it.
+- Every page's `<head>` goes through `components/atoms/SeoMeta`: description, canonical, Open Graph, Twitter card, hreflang, JSON-LD and the optional WebMCP origin-trial meta (`PUBLIC_WEBMCP_OT_TOKEN` at build time). The default share image is `public/og/route.jpg` (1200×630); posts use their first image.
+- `src/lib/profileQuery.ts` is the single source for `/cv.md`, `/llms.txt`, `src/lib/structuredData.ts` (ProfilePage/Person, BlogPosting) and the WebMCP tools. `src/lib/posts.ts` builds the post summaries; `/blog/posts.json` serves them to the browser.
+- WebMCP (`src/scripts/webmcp/`): `tools.ts` defines `get_profile`, `get_experience`, `get_skills`, `list_blog_posts`, `open_blog_post` and, on the film, `go_to_chapter`; `register.ts` loads only when `"modelContext" in document`.
+
+
+When data changes, `/cv.md`, `llms.txt`, JSON-LD and the tools follow automatically. A new page needs a unique `title` and `description` on its layout; a new public data field belongs in `profileQuery.ts` first.
+
+---
+
 ## BaseLayout
 
 `src/layouts/BaseLayout/index.astro` is the root shell used by every page. It includes:
