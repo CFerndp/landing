@@ -11,11 +11,28 @@ export interface FilmMarker {
     x: number;
     y: number;
     visible: boolean;
+    /** Lit trail camps show their headline next to the label. */
+    lit?: boolean;
 }
+
+interface RuntimeCopy {
+    soundOn: string;
+    soundOff: string;
+    announceChapter: string;
+    nightOn: string;
+    nightOff: string;
+    holdToClimb: string;
+    onTop: string;
+    name: string;
+}
+
+const LANG_KEY = "route:lang";
 
 export interface FilmOptions {
     /** Plays the scene transition for a chapter change; resolves when it ends. */
     transition?: (change: ChapterChange) => Promise<void>;
+    /** Skips the transition that is playing (the opening), jumping to its end. */
+    onSkip?: () => void;
     /** Konami code typed (`true`), or Escape pressed while it was on (`false`). */
     onNightMode?: (on: boolean) => void;
     /** Wall interaction: the climb reached `progress` (0..1). */
@@ -34,7 +51,6 @@ export interface Film {
     setMarkers(markers: FilmMarker[]): void;
 }
 
-const NAME = "Cristian Fernandez";
 const INTERACTIVE = "a, button, input, select, textarea, dialog, [data-interactive]";
 const FORM_CONTROLS = "input, select, textarea, [contenteditable], [role='slider']";
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];
@@ -45,6 +61,17 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const sections = new Map<ChapterId, HTMLElement>();
     root.querySelectorAll<HTMLElement>("[data-chapter]").forEach((el) => sections.set(el.dataset.chapter as ChapterId, el));
     const q = <T extends Element>(selector: string) => root.querySelector<T>(selector) as T;
+    const words = JSON.parse(q<HTMLScriptElement>("[data-film-copy]").textContent ?? "{}") as RuntimeCopy;
+    const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
+    const toast = q<HTMLElement>("[data-film-toast]");
+    const skipHint = root.querySelector<HTMLElement>("[data-film-skip]");
+    let toastTimer = 0;
+    function showToast(text: string) {
+        toast.textContent = text;
+        toast.classList.add("is-shown");
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("is-shown"), 2600);
+    }
 
     const hud = q<HTMLElement>("[data-film-hud]");
     const back = q<HTMLButtonElement>("[data-film-back]");
@@ -74,11 +101,15 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         history: browserHistory(),
         transition: async (change) => {
             // The chapter card waits for the camera to land.
+            const opening = change.from === "camp" && change.to === "valley";
             root.classList.add("film--moving");
+            root.classList.toggle("film--opening", opening);
+            if (skipHint) skipHint.hidden = !opening;
             try {
                 await options.transition?.(change);
             } finally {
-                root.classList.remove("film--moving");
+                root.classList.remove("film--moving", "film--opening");
+                if (skipHint) skipHint.hidden = true;
             }
         },
     });
@@ -123,9 +154,9 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         next.disabled = index === ids.length - 1;
         const section = sections.get(change.to) as HTMLElement;
         const title = section.dataset.title ?? change.to;
-        document.title = index === 0 ? servedTitle : `${title} — ${NAME}`;
+        document.title = index === 0 ? servedTitle : `${title} — ${words.name}`;
         setAltimeter(Number(section.dataset.metres), Number(section.dataset.year));
-        if (change.from !== null) announce.textContent = `Chapter ${index + 1} of ${ids.length}: ${title}`;
+        if (change.from !== null) announce.textContent = fill(words.announceChapter, { n: index + 1, total: ids.length, title });
         if (panel.open) panel.close();
         if (change.to === "wall") resetClimb();
         if (sunInput && change.to === "trail") {
@@ -158,17 +189,23 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
             konami = 0;
             nightMode = true;
             options.onNightMode?.(true);
-            announce.textContent = "Night mode on. Press Escape to bring the light back.";
+            announce.textContent = words.nightOn;
             return;
         }
         if (event.key === "Escape" && nightMode && !panel.open) {
             nightMode = false;
             options.onNightMode?.(false);
-            announce.textContent = "Night mode off.";
+            announce.textContent = words.nightOff;
             return;
         }
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
         if (panel.open) return; // the dialog handles Escape itself
+        // Any key during the opening skips it.
+        if (root.classList.contains("film--opening")) {
+            event.preventDefault();
+            options.onSkip?.();
+            return;
+        }
         const target = event.target instanceof Element ? event.target : null;
         // Form controls (the sun slider, for example) keep every key.
         if (target?.closest(FORM_CONTROLS)) return;
@@ -181,6 +218,23 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         void controller.run(command);
     };
     document.addEventListener("keydown", onKey);
+
+    root.addEventListener("pointerdown", (event) => {
+        if (root.classList.contains("film--opening") && !(event.target as Element).closest("a, .film__bar")) options.onSkip?.();
+    });
+
+    // A manual language choice beats the browser language on later visits.
+    root.querySelectorAll<HTMLAnchorElement>("[data-lang-switch]").forEach((a) =>
+        a.addEventListener("click", (event) => {
+            try {
+                localStorage.setItem(LANG_KEY, a.dataset.langSwitch ?? "en");
+            } catch {
+                // Storage unavailable: the link still works, the choice is just not remembered.
+            }
+            event.preventDefault();
+            location.href = `${a.getAttribute("href")}${location.hash}`;
+        }),
+    );
 
     let touchStart: { x: number; y: number; interactive: boolean } | null = null;
     root.addEventListener("pointerdown", (event) => {
@@ -239,6 +293,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     const wallEntries = [...(sections.get("wall")?.querySelectorAll<HTMLElement>("article.entry") ?? [])];
     let climb = 0;
     let holding = false;
+    const revealed = new Set<number>();
     let climbFrame = 0;
     let climbLast = 0;
 
@@ -249,13 +304,22 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         setReading(from.metres + (to.metres - from.metres) * climb, from.year + (to.year - from.year) * climb);
         if (climbBar) climbBar.value = Math.round(climb * 100);
         // Each entry on the wall is "reached" as the climber passes its share of the face.
-        wallEntries.forEach((el, i) => el.classList.toggle("is-reached", climb >= i / wallEntries.length));
+        wallEntries.forEach((el, i) => {
+            const reached = climb >= i / wallEntries.length;
+            el.classList.toggle("is-reached", reached);
+            // Each pitch reveals its entry's headline once, over the scene.
+            if (reached && climb > 0 && !revealed.has(i)) {
+                revealed.add(i);
+                showToast(el.dataset.headline ?? "");
+            }
+        });
         options.onClimb?.(climb);
     }
     function resetClimb() {
         holding = false;
         climb = 0;
-        if (climbButton) climbButton.textContent = "Hold to climb";
+        if (climbButton) climbButton.textContent = words.holdToClimb;
+        revealed.clear();
         climbButton?.classList.remove("is-holding");
         showClimb();
     }
@@ -266,7 +330,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         showClimb();
         if (climb >= 1) {
             stopClimb();
-            if (climbButton) climbButton.textContent = "On top";
+            if (climbButton) climbButton.textContent = words.onTop;
             setTimeout(() => {
                 if (controller.current === "wall") void controller.run({ type: "next" });
             }, 600);
@@ -321,6 +385,8 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
     function openEntry(article: HTMLElement) {
         const title = article.querySelector(".entry__open")?.textContent?.trim() ?? "";
         q<HTMLElement>("[data-panel-title]").textContent = title;
+        q<HTMLElement>("[data-panel-headline]").textContent = article.dataset.headline ?? "";
+        q<HTMLElement>("[data-panel-story]").textContent = article.querySelector(".entry__story")?.textContent ?? "";
         q<HTMLElement>("[data-panel-meta]").innerHTML = (article.querySelector(".entry__meta") as HTMLElement).innerHTML;
         const points = q<HTMLUListElement>("[data-panel-points]");
         points.replaceChildren(...[...article.querySelectorAll(".entry__points li")].map((li) => li.cloneNode(true)));
@@ -348,6 +414,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
                 const button = markerButtons.get(m.id);
                 if (!button || !m.visible) continue;
                 shown.add(m.id);
+                button.classList.toggle("is-lit", !!m.lit);
                 button.style.transform = `translate(${m.x}px, ${m.y}px) translate(-50%, calc(-100% - 0.9rem))`;
             }
             markerButtons.forEach((button, id) => button.classList.toggle("is-shown", shown.has(id)));
@@ -355,7 +422,7 @@ export function mountFilm(root: HTMLElement, options: FilmOptions = {}): Film {
         attachAudio(audio) {
             const renderMute = () => {
                 mute.setAttribute("aria-pressed", String(audio.muted));
-                mute.textContent = audio.muted ? "Sound off" : "Sound on";
+                mute.textContent = audio.muted ? words.soundOff : words.soundOn;
             };
             mute.hidden = false;
             renderMute();

@@ -234,6 +234,42 @@ Chapter interactions are DOM controls placed over the scene by projecting world 
 
 Each chapter has an arrival reading (`metres`, `year`), which rises strictly from chapter to chapter. Interactive chapters also have a `to` reading the interaction drives toward: the trail goes from 1,450 m in 2018 to 1,750 m in 2023 as the sun is dragged, and the wall from 1,750 m in 2024 to 2,050 m in 2026 as the visitor climbs. The `to` values never pass the next chapter's arrival reading.
 
+### 14. Hook first (review after phase 4)
+
+Cristian worried the film would bore people. The diagnosis: the first seconds were static, the opening took 10 s, and each chapter was a text card over scenery. The changes:
+- **Idle life:** the camp breathes (slow camera drift, flickering fire, stars, faint contour lines) before any click.
+- **Short, skippable opening:** 6 s, and any key or click during it jumps to the end.
+- **Story beats:** each chapter has one big line, placed over the scene as the camera lands, before the card fades in. Cards keep a 2–3 sentence lede and the entry list.
+- **Payoff interactions:** a camp lighting up on the trail shows its headline beside it; the wall climb reveals one wall entry per pitch.
+- **Depth on demand:** every entry gets a headline and a story paragraph in its milestone panel. The text is adapted from the CV and LinkedIn, and no figures are invented.
+
+### 15. Copy model and languages
+
+Film copy lives in `src/data/journeyCopy.ts`, keyed by locale (`en`, `es`):
+- the UI strings;
+- each chapter's title, beat and lede;
+- each entry's headline and story.
+
+A test fails if any key is missing in either language. Entry facts (role, company, dates, highlights) still come from `experience.ts` and `education.ts`; the Spanish film shows them as they are (English highlights), so `/cv` stays the single source for the CV.
+
+`/es/` is a static page built from the same `RouteFilm` partial with `locale="es"`. An inline script in the `<head>` of `/` sends visitors to `/es/` (hash kept) when `navigator.languages[0]` starts with `es` and no manual choice is stored. The switch stores the choice in `localStorage` (`route:lang`). Both pages carry `hreflang` alternates. The WebMCP tools keep returning English data.
+
+### 16. Generative music
+
+A music layer joins the soundscape:
+- **Pad:** detuned saw and triangle voices through a low-pass filter, with a convolution reverb whose impulse is generated as decaying noise.
+- **Chords:** a slow progression of 8–12 s per chord.
+- **Melody:** sparse pentatonic notes from a soft FM "bell".
+
+Each chapter sets the root, the scale, the intensity and the note density:
+- camp: low, sparse, minor;
+- valley: soft;
+- trail: brighter, major;
+- wall: tense suspended chords;
+- summit: fullest, rising.
+
+Chapter changes ramp the music bus and glide to the new chord. Nature layers drop to about 60 % so the music carries the film.
+
 ### Phase 4 measurements (2026-11-26)
 
 WebGL2 on the Intel iGPU, high tier, static shot per chapter, 2.5 s each, same session:

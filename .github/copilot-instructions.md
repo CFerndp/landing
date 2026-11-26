@@ -2,7 +2,9 @@
 
 ## Language
 
-The web is **100% in English**. All UI text, labels, error messages, ARIA attributes, comments in components, and content must be written in English. Developer-facing comments in TypeScript/Astro files may also be in English.
+The web is **in English**. All UI text, labels, error messages, ARIA attributes, comments in components, and content must be written in English. Developer-facing comments in TypeScript/Astro files may also be in English.
+
+**One exception: the home film (The Route) also exists in Spanish** at `/es/`. Its words live in `src/data/journeyCopy.ts` under `en` and `es`; every key must exist in both (a test checks it). Visitors whose first browser language is Spanish are sent to the Spanish film unless they picked a language with the switch (stored as `route:lang`). `/cv`, the blog and the CV data stay English only, and the Spanish film shows the English highlights as they are.
 
 ---
 
@@ -193,6 +195,7 @@ All typed site content lives here. Components never hardcode data — they alway
 | `experience.ts`    | Work history entries (each with a stable `id`) |
 | `education.ts`     | Education entries (each with a stable `id`)   |
 | `journey.ts`       | The Route: chapters, altimeter values and which entry goes in which chapter |
+| `journeyCopy.ts`   | The Route's words in English and Spanish: UI strings, chapter beats and ledes, entry headlines and stories |
 | `skills.ts`        | Skill categories and tags                     |
 | `contact.ts`       | Contact links                                 |
 | `categories.ts`    | Blog categories — **single source of truth**  |
@@ -204,7 +207,10 @@ The home film tells the career in five chapters: `camp`, `valley`, `trail`, `wal
 **To add an entry:**
 1. Add it to `experience.ts` or `education.ts` with a new, unique kebab-case `id`.
 2. Add `exp("<id>")` or `edu("<id>")` to the `entries` of the chapter it belongs to in `journey.ts` (by years: valley 2011–2018, trail 2018–2023, wall 2024–2026, summit = current role).
-3. Run `npm test` and `npm run build`. Both fail with a message naming the entry if step 2 is missing.
+3. Add its `headline` and `story` under `entries` in `journeyCopy.ts`, in **both** `en` and `es`. Keep stories factual: adapt the CV, don't invent figures.
+4. Run `npm test` and `npm run build`. They fail with a message naming the entry if step 2 or 3 is missing.
+
+The film page shell is `src/layouts/FilmLayout/` (language redirect, metadata, `hreflang`, scene boot), used once per language. The sound is all synthesised: `audio.ts` (nature layers) and `music.ts` (generative pads and bells; each shot in `shots.ts` sets its key and intensity). Never add audio files.
 
 The film's DOM layer is `src/pages/_partials/RouteFilm/`: every chapter is a real `<section id="<chapter>">` with all its entries, so the page reads without JavaScript. `src/scripts/journey/film.ts` turns it into the film, and `src/scripts/journey/controller.ts` owns navigation:
 - The URL hash is the current chapter (`#valley`). Each change pushes a history entry, and back/forward move between chapters.

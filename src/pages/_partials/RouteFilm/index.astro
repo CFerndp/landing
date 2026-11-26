@@ -5,11 +5,25 @@
  * `film.ts` shows one chapter at a time over the 3D scene.
  */
 import { journey, type ResolvedEntry } from "../../../data/journey";
+import { journeyCopy, type Locale } from "../../../data/journeyCopy";
 import { profile } from "../../../data/profile";
 import { contact } from "../../../data/contact";
 
+interface Props {
+    locale?: Locale;
+    /** This film's own URL (brand link) and the other language's URL (switch). */
+    homeHref?: string;
+    otherHref?: string;
+}
+
+const { locale = "en", homeHref, otherHref } = Astro.props;
+const copy = journeyCopy[locale];
+const t = copy.ui;
+const otherLocale: Locale = locale === "en" ? "es" : "en";
+const home = homeHref ?? (locale === "en" ? "/" : `/${locale}/`);
+const otherHome = otherHref ?? (otherLocale === "en" ? "/" : `/${otherLocale}/`);
+
 const CV_PDF = "/cv_cristian_fernandez.pdf";
-const location = profile.location.replace("📍 ", "");
 
 const entryTitle = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.role : e.item.degree);
 const entryPlace = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : e.item.school);
@@ -19,167 +33,203 @@ const first = journey.chapters[0];
 /** Short marker label: the company, or the degree level for education. */
 const markerLabel = (e: ResolvedEntry) => (e.kind === "experience" ? e.item.company : e.item.degree.split("—")[0].trim());
 const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id === "trail").flatMap((c) => c.entries.map((e) => ({ chapter: c.id, entry: e })));
+/** UI strings film.ts needs at runtime. */
+const runtimeCopy = {
+    soundOn: t.soundOn,
+    soundOff: t.soundOff,
+    announceChapter: t.announceChapter,
+    nightOn: t.nightOn,
+    nightOff: t.nightOff,
+    holdToClimb: t.holdToClimb,
+    onTop: t.onTop,
+    name: profile.name,
+};
 ---
 
-<div class="film" data-film>
+<div class="film" data-film data-locale={locale}>
     <canvas class="film__canvas" data-film-canvas aria-hidden="true"></canvas>
     <div class="film__glow" aria-hidden="true"></div>
+    <script type="application/json" data-film-copy set:html={JSON.stringify(runtimeCopy)} />
 
     <header class="film__bar film__bar--top">
-        <a class="film__brand" href="/">{profile.name}</a>
-        <nav class="film__links" aria-label="Site">
-            <a href="/cv">Read as text</a>
-            <a href={CV_PDF} download="cv_cristian_fernandez.pdf">Download CV</a>
-            <a href="/blog">Blog</a>
+        <a class="film__brand" href={home}>{profile.name}</a>
+        <nav class="film__links" aria-label={t.site}>
+            <a href="/cv" hreflang="en">{t.readAsText}</a>
+            <a href={CV_PDF} download="cv_cristian_fernandez.pdf">{t.downloadCv}</a>
+            <a href="/blog" hreflang="en">{t.blog}</a>
+            <a class="film__lang" href={otherHome} hreflang={otherLocale} lang={otherLocale} data-lang-switch={otherLocale}>{t.otherLanguage}</a>
         </nav>
-        <button class="film__mute" type="button" data-film-mute aria-pressed="false" hidden>Sound on</button>
+        <button class="film__mute" type="button" data-film-mute aria-pressed="false" hidden>{t.soundOn}</button>
     </header>
 
     <main class="film__chapters">
         {
-            journey.chapters.map((chapter) => (
-                <section
-                    id={chapter.id}
-                    class="chapter"
-                    data-chapter={chapter.id}
-                    data-title={chapter.title}
-                    data-metres={chapter.altimeter.metres}
-                    data-year={chapter.altimeter.year}
-                    data-scene-input={String(chapter.id === "trail" || chapter.id === "wall")}
-                    data-to-metres={chapter.altimeter.to?.metres}
-                    data-to-year={chapter.altimeter.to?.year}
-                    aria-labelledby={`${chapter.id}-title`}
-                >
-                    <div class="chapter__card">
-                        {chapter.id === "camp" ? (
-                            <>
-                                <p class="chapter__kicker" id={`${chapter.id}-title`}>
-                                    {chapter.title}
-                                </p>
-                                <h1 class="chapter__name">{profile.name}</h1>
-                                <p class="chapter__role">
-                                    {profile.subtitle} · {location}
-                                </p>
-                                <p class="chapter__lede">{chapter.lede}</p>
-                                <button class="chapter__start" type="button" data-film-start hidden>
-                                    Turn on headlamp
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                <h2 class="chapter__title" id={`${chapter.id}-title`}>
-                                    {chapter.title}
-                                </h2>
-                                <p class="chapter__years">{yearsLabel(chapter.years)}</p>
-                                <p class="chapter__lede">{chapter.lede}</p>
-                                {chapter.id === "trail" && chapter.altimeter.to && (
-                                    <label class="sun" data-sun hidden>
-                                        <span class="sun__label">Drag the sun to walk the years</span>
-                                        <input
-                                            class="sun__input"
-                                            type="range"
-                                            min="0"
-                                            max="100"
-                                            step="1"
-                                            value="0"
-                                            data-sun-input
-                                            aria-valuetext={String(chapter.altimeter.year)}
-                                        />
-                                    </label>
-                                )}
-                                {chapter.id === "wall" && (
-                                    <div class="climb" data-climb hidden>
-                                        <button class="climb__button" type="button" data-climb-button aria-describedby={`${chapter.id}-climb-help`}>
-                                            Hold to climb
-                                        </button>
-                                        <progress class="climb__progress" max="100" value="0" data-climb-progress aria-label="Climb progress" />
-                                        <p class="climb__help" id={`${chapter.id}-climb-help`}>
-                                            Press and hold, or hold Space or Enter. Let go to rest.
-                                        </p>
-                                    </div>
-                                )}
-                            </>
-                        )}
-
-                        {chapter.entries.length > 0 && (
-                            <ul class="chapter__entries">
-                                {chapter.entries.map((entry) => (
-                                    <li>
-                                        <article class="entry" data-entry={entry.item.id}>
-                                            <h3 class="entry__title">
-                                                <button class="entry__open" type="button" data-entry-open aria-haspopup="dialog" disabled>
-                                                    {entryTitle(entry)}
-                                                </button>
-                                                <span class="entry__static">{entryTitle(entry)}</span>
-                                            </h3>
-                                            <p class="entry__meta">
-                                                {entryPlace(entry)} · <span class="entry__date">{entry.item.date}</span>
-                                                {entry.ongoing && <span class="entry__ongoing">ongoing</span>}
+            journey.chapters.map((chapter) => {
+                const words = copy.chapters[chapter.id];
+                return (
+                    <section
+                        id={chapter.id}
+                        class="chapter"
+                        data-chapter={chapter.id}
+                        data-title={words.title}
+                        data-metres={chapter.altimeter.metres}
+                        data-year={chapter.altimeter.year}
+                        data-scene-input={String(chapter.id === "trail" || chapter.id === "wall")}
+                        data-to-metres={chapter.altimeter.to?.metres}
+                        data-to-year={chapter.altimeter.to?.year}
+                        aria-labelledby={`${chapter.id}-title`}
+                    >
+                        {chapter.id !== "camp" && <p class="chapter__beat">{words.beat}</p>}
+                        <div class="chapter__card">
+                            {chapter.id === "camp" ? (
+                                <>
+                                    <p class="chapter__kicker" id={`${chapter.id}-title`}>
+                                        {words.title}
+                                    </p>
+                                    <h1 class="chapter__name">{profile.name}</h1>
+                                    <p class="chapter__role">
+                                        {t.role} · {t.location}
+                                    </p>
+                                    <p class="chapter__lede">
+                                        <strong>{words.beat}</strong> {words.lede}
+                                    </p>
+                                    <button class="chapter__start" type="button" data-film-start hidden>
+                                        {t.startHeadlamp}
+                                    </button>
+                                    <p class="chapter__skip" data-film-skip hidden>
+                                        {t.skipHint}
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <h2 class="chapter__title" id={`${chapter.id}-title`}>
+                                        {words.title}
+                                    </h2>
+                                    <p class="chapter__years">{yearsLabel(chapter.years)}</p>
+                                    <p class="chapter__lede">{words.lede}</p>
+                                    {chapter.id === "trail" && chapter.altimeter.to && (
+                                        <label class="sun" data-sun hidden>
+                                            <span class="sun__label">{t.dragSun}</span>
+                                            <input
+                                                class="sun__input"
+                                                type="range"
+                                                min="0"
+                                                max="100"
+                                                step="1"
+                                                value="0"
+                                                data-sun-input
+                                                aria-valuetext={String(chapter.altimeter.year)}
+                                            />
+                                        </label>
+                                    )}
+                                    {chapter.id === "wall" && (
+                                        <div class="climb" data-climb hidden>
+                                            <button class="climb__button" type="button" data-climb-button aria-describedby={`${chapter.id}-climb-help`}>
+                                                {t.holdToClimb}
+                                            </button>
+                                            <progress class="climb__progress" max="100" value="0" data-climb-progress aria-label={t.climbProgress} />
+                                            <p class="climb__help" id={`${chapter.id}-climb-help`}>
+                                                {t.climbHelp}
                                             </p>
-                                            {entryPoints(entry).length > 0 && (
-                                                <ul class="entry__points">
-                                                    {entryPoints(entry).map((point) => (
-                                                        <li>{point}</li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </article>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                                        </div>
+                                    )}
+                                </>
+                            )}
 
-                        {chapter.id === "summit" && (
-                            <>
-                                <div class="summit__parallel">
-                                    <h3>Still on the rope</h3>
-                                    <ul>
-                                        {journey.ongoing.map((entry) => (
+                            {chapter.entries.length > 0 && (
+                                <ul class="chapter__entries">
+                                    {chapter.entries.map((entry) => {
+                                        const story = copy.entries[entry.item.id];
+                                        return (
                                             <li>
-                                                {entryTitle(entry)}, {entryPlace(entry)} <span class="entry__date">since {entry.item.date.split("—")[0].trim()}</span>
+                                                <article class="entry" data-entry={entry.item.id} data-headline={story.headline}>
+                                                    <h3 class="entry__title">
+                                                        <button class="entry__open" type="button" data-entry-open aria-haspopup="dialog" disabled>
+                                                            {entryTitle(entry)}
+                                                        </button>
+                                                        <span class="entry__static">{entryTitle(entry)}</span>
+                                                    </h3>
+                                                    <p class="entry__meta">
+                                                        {entryPlace(entry)} · <span class="entry__date">{entry.item.date}</span>
+                                                        {entry.ongoing && <span class="entry__ongoing">{t.ongoing}</span>}
+                                                    </p>
+                                                    <div class="entry__more">
+                                                        <p class="entry__headline">{story.headline}</p>
+                                                        <p class="entry__story">{story.story}</p>
+                                                        {entryPoints(entry).length > 0 && (
+                                                            <ul class="entry__points" lang="en">
+                                                                {entryPoints(entry).map((point) => (
+                                                                    <li>{point}</li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+                                                    </div>
+                                                </article>
                                             </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                                <div class="summit__register" id="contact-register">
-                                    <h3>Sign the summit register</h3>
-                                    <ul class="summit__links">
-                                        {contact.map((item) => (
+                                        );
+                                    })}
+                                </ul>
+                            )}
+
+                            {chapter.id === "summit" && (
+                                <>
+                                    <div class="summit__parallel">
+                                        <h3>{t.stillOnTheRope}</h3>
+                                        <ul>
+                                            {journey.ongoing.map((entry) => (
+                                                <li>
+                                                    {entryTitle(entry)}, {entryPlace(entry)}{" "}
+                                                    <span class="entry__date">
+                                                        {t.since} {entry.item.date.split("—")[0].trim()}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div class="summit__register" id="contact-register">
+                                        <h3>{t.summitRegister}</h3>
+                                        <ul class="summit__links">
+                                            {contact.map((item) => (
+                                                <li>
+                                                    <a href={item.value} {...(item.isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                                                        {item.label}: {item.displayValue}
+                                                    </a>
+                                                </li>
+                                            ))}
                                             <li>
-                                                <a href={item.value} {...(item.isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                                                    {item.label}: {item.displayValue}
+                                                <a href={CV_PDF} download="cv_cristian_fernandez.pdf">
+                                                    {t.cvPdf}
                                                 </a>
                                             </li>
-                                        ))}
-                                        <li>
-                                            <a href={CV_PDF} download="cv_cristian_fernandez.pdf">CV (PDF)</a>
-                                        </li>
-                                        <li>
-                                            <a href="/blog">Blog</a>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </section>
-            ))
+                                            <li>
+                                                <a href="/blog" hreflang="en">
+                                                    {t.blog}
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </section>
+                );
+            })
         }
     </main>
 
     <footer class="film__bar film__bar--bottom" data-film-hud hidden>
-        <p class="altimeter" aria-label="Altimeter">
+        <p class="altimeter" aria-label={t.altimeter}>
             <span class="altimeter__value" data-altimeter-metres>{first.altimeter.metres.toLocaleString("en-US")}</span><span class="altimeter__unit">m</span>
             <span class="altimeter__value" data-altimeter-year>{first.altimeter.year}</span>
         </p>
-        <nav class="progress" aria-label="Chapters">
+        <nav class="progress" aria-label={t.chapters}>
             <ol>
                 {
                     journey.chapters.map((chapter) => (
                         <li>
                             <a href={`#${chapter.id}`} data-progress={chapter.id}>
                                 <span class="progress__number">{chapter.index + 1}</span>
-                                <span class="progress__label">{chapter.title}</span>
+                                <span class="progress__label">{copy.chapters[chapter.id].title}</span>
                             </a>
                         </li>
                     ))
@@ -187,8 +237,8 @@ const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id =
             </ol>
         </nav>
         <div class="controls">
-            <button type="button" data-film-back>Back</button>
-            <button type="button" data-film-next>Next</button>
+            <button type="button" data-film-back>{t.back}</button>
+            <button type="button" data-film-next>{t.next}</button>
         </div>
     </footer>
 
@@ -196,20 +246,24 @@ const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id =
         {
             markerEntries.map(({ chapter, entry }) => (
                 <button class="marker" type="button" tabindex="-1" data-marker={entry.item.id} data-marker-chapter={chapter}>
-                    {markerLabel(entry)}
+                    <span class="marker__label">{markerLabel(entry)}</span>
+                    <span class="marker__headline">{copy.entries[entry.item.id].headline}</span>
                 </button>
             ))
         }
     </div>
 
+    <p class="film__toast" data-film-toast aria-hidden="true"></p>
     <p class="sr-only" aria-live="polite" data-film-announce></p>
 
     <dialog class="panel" data-film-panel aria-labelledby="panel-title">
+        <p class="panel__headline" data-panel-headline></p>
         <h3 id="panel-title" data-panel-title></h3>
         <p class="entry__meta" data-panel-meta></p>
-        <ul class="entry__points" data-panel-points></ul>
+        <p class="panel__story" data-panel-story></p>
+        <ul class="entry__points" data-panel-points lang="en"></ul>
         <form method="dialog">
-            <button type="submit">Close</button>
+            <button type="submit">{t.close}</button>
         </form>
     </dialog>
 </div>
@@ -450,6 +504,49 @@ const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id =
         cursor: default;
     }
 
+    .chapter__beat {
+        margin: 0 0 0.75rem;
+        max-width: 34rem;
+        font-size: 1.25rem;
+        font-weight: 650;
+        line-height: 1.3;
+        color: var(--gold);
+    }
+    .chapter__skip {
+        margin: 0.75rem 0 0;
+        font-size: 0.8rem;
+        color: var(--granite);
+    }
+    .entry__headline {
+        margin: 0.4rem 0 0;
+        font-weight: 650;
+        color: var(--gold);
+    }
+    .entry__story {
+        margin: 0.25rem 0 0;
+        line-height: 1.55;
+    }
+    .film__lang {
+        padding: 0.1rem 0.6rem;
+        border: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
+        border-radius: 999px;
+        text-decoration: none;
+    }
+    .panel__headline {
+        margin: 0 0 0.25rem;
+        font-weight: 650;
+        color: var(--gold);
+    }
+    .panel__story {
+        margin: 0.75rem 0 0;
+        line-height: 1.55;
+    }
+    .film__toast {
+        display: none;
+    }
+    .marker__headline {
+        display: none;
+    }
     .sun {
         display: grid;
         gap: 0.35rem;
@@ -623,7 +720,8 @@ const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id =
         inset: 0;
         display: flex;
         align-items: flex-end;
-        padding: 0 clamp(1rem, 4vw, 3rem) 1rem;
+        /* The top band belongs to the beat; the card never grows into it. */
+        padding: clamp(6.5rem, 20vh, 10rem) clamp(1rem, 4vw, 3rem) 1rem;
         opacity: 0;
         visibility: hidden;
         transition:
@@ -653,8 +751,78 @@ const markerEntries = journey.chapters.filter((c) => c.id === "valley" || c.id =
         opacity: 0;
         transition: opacity 0.4s ease;
     }
-    :global(.film-on) .entry__points {
+    :global(.film-on) .entry__more {
         display: none;
+    }
+    /* The beat: one big line over the scene as the camera lands, before the card. */
+    :global(.film-on) .chapter__beat {
+        position: absolute;
+        top: 1vh;
+        left: clamp(1rem, 4vw, 3rem);
+        right: clamp(1rem, 4vw, 3rem);
+        max-width: 22ch;
+        margin: 0;
+        font-size: clamp(1.6rem, 3.6vw, 3rem);
+        font-weight: 750;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: var(--paper);
+        text-shadow: 0 2px 24px rgb(13 18 32 / 0.65);
+        opacity: 0;
+        transform: translateY(0.6rem);
+        transition:
+            opacity 0.8s ease,
+            transform 0.8s ease;
+    }
+    :global(.film-on) .chapter.is-current .chapter__beat {
+        opacity: 1;
+        transform: none;
+    }
+    :global(.film-on) .chapter.is-current .chapter__card {
+        transition: opacity 0.9s ease 1.1s;
+    }
+    :global(.film-on) .chapter .chapter__card {
+        opacity: 0;
+        transition: opacity 0.5s ease;
+    }
+    :global(.film-on) .chapter.is-current .chapter__card {
+        opacity: 1;
+    }
+    :global(.film-on) .film--moving .chapter.is-current .chapter__beat,
+    :global(.film-on) .film--moving .chapter.is-current .chapter__card {
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    :global(.film-on) .film__toast {
+        position: fixed;
+        left: 50%;
+        top: 38%;
+        z-index: 2;
+        display: block;
+        max-width: min(36rem, 90vw);
+        margin: 0;
+        transform: translate(-50%, 0.5rem);
+        font-size: clamp(1.4rem, 3vw, 2.4rem);
+        font-weight: 750;
+        line-height: 1.1;
+        text-align: center;
+        color: var(--paper);
+        text-shadow: 0 2px 20px rgb(13 18 32 / 0.7);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+            opacity 0.6s ease,
+            transform 0.6s ease;
+    }
+    :global(.film-on) .film__toast.is-shown {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+    .marker.is-lit .marker__headline {
+        display: block;
+        margin-top: 0.15rem;
+        font-weight: 500;
+        font-size: 0.72rem;
     }
     :global(.film-on) .entry__static {
         display: none;

@@ -5,6 +5,7 @@ import { education, type EducationItem } from "./education";
  * The Route: the home-page film tells the career as an ascent in five chapters.
  * Every experience and education entry is assigned to exactly one chapter
  * (checked when this module loads, so a missing or duplicated entry fails the build).
+ * The words (titles, beats, stories) live in journeyCopy.ts, in English and Spanish.
  */
 
 export const CHAPTER_IDS = ["camp", "valley", "trail", "wall", "summit"] as const;
@@ -19,10 +20,6 @@ export interface AltimeterReading {
 
 export interface ChapterDefinition {
     id: ChapterId;
-    /** Short title shown on screen and in the document title. */
-    title: string;
-    /** One sentence that frames the chapter; entry details come from the data files. */
-    lede: string;
     /**
      * Altimeter reading on arrival; both values rise strictly from chapter to chapter.
      * Interactive chapters also have a `to` reading that the interaction drives toward
@@ -40,40 +37,30 @@ const edu = (id: string): EntryRef => ({ kind: "education", id });
 export const chapterDefinitions: ChapterDefinition[] = [
     {
         id: "camp",
-        title: "Night camp",
-        lede: "The route starts in the dark. Turn on the headlamp to read the map.",
         altimeter: { metres: 1050, year: 2011 },
         years: null,
         entries: [],
     },
     {
         id: "valley",
-        title: "The valley",
-        lede: "Computer Science at UAM and the first teams, where the craft was learned.",
         altimeter: { metres: 1200, year: 2015 },
         years: { from: 2011, to: 2018 },
         entries: [edu("uam-bachelor"), edu("uam-master"), exp("partec"), exp("delonia")],
     },
     {
         id: "trail",
-        title: "The trail",
-        lede: "Mobile, frontend and a CTO role, one camp after another.",
         altimeter: { metres: 1450, year: 2018, to: { metres: 1750, year: 2023 } },
         years: { from: 2018, to: 2023 },
         entries: [exp("verisure"), exp("axel-springer"), exp("freelance"), exp("taxdown"), exp("ekonoke"), exp("altovita")],
     },
     {
         id: "wall",
-        title: "The wall",
-        lede: "Leading frontend, building with AI and belaying the next climbers as a teacher.",
         altimeter: { metres: 1750, year: 2024, to: { metres: 2050, year: 2026 } },
         years: { from: 2024, to: 2026 },
         entries: [exp("alira-health"), exp("hays"), exp("comillas")],
     },
     {
         id: "summit",
-        title: "The summit",
-        lede: "Staff Engineer at GoodHabitz, with freelance work and teaching still on the rope.",
         altimeter: { metres: 2428, year: 2026 },
         years: { from: 2026, to: 2026 },
         entries: [exp("goodhabitz")],

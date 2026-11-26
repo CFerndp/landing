@@ -27,6 +27,7 @@ export interface ScreenMarker {
     x: number;
     y: number;
     visible: boolean;
+    lit?: boolean;
 }
 
 /** First year of an entry's date ("2019 — Present" → 2019). */
@@ -62,6 +63,8 @@ export interface RouteScene {
     /** Konami easter egg: night with an aurora over whatever shot is showing. */
     setNightMode(on: boolean): void;
     readonly nightMode: boolean;
+    /** Jumps the playing transition to its end (skipping the opening). */
+    skip(): void;
     /** Plays the transition for a chapter change and resolves when it ends. */
     transitionTo(change: ChapterChange): Promise<void>;
     dispose(): void;
@@ -91,7 +94,7 @@ const v3 = (p: Vec3) => new THREE.Vector3(...p);
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const TRANSITION_SECONDS = 2.4;
-const OPENING_SECONDS = 10.5;
+const OPENING_SECONDS = 6;
 const FADE_MS = 220;
 
 export async function createScene(canvas: HTMLCanvasElement, options: SceneOptions): Promise<RouteScene> {
@@ -174,13 +177,15 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
     };
     let current: ChapterId = "camp";
     let trailProgress = 0;
+    let campLit: number[] = [];
     const firstTrailYear = journey.chapters.find((c) => c.id === "trail")?.altimeter.year ?? 2018;
     const lastTrailYear = journey.chapters.find((c) => c.id === "trail")?.altimeter.to?.year ?? 2023;
     const trailYear = (p: number) => firstTrailYear + (lastTrailYear - firstTrailYear) * p;
     function lightCamps(p: number) {
         const year = trailYear(p);
         // A camp fades in over the half year before its start, so dragging reads as dawn at each stop.
-        trailCamps.setLit(trailYears.map((y) => THREE.MathUtils.clamp((year - y + 0.5) / 0.5, 0, 1)));
+        campLit = trailYears.map((y) => THREE.MathUtils.clamp((year - y + 0.5) / 0.5, 0, 1));
+        trailCamps.setLit(campLit);
     }
     lightCamps(0);
     // Pointer or device tilt, eased towards the latest input so the sway stays smooth.
@@ -194,6 +199,13 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         camera.position.copy(view.position);
         camera.lookAt(view.target);
         lookNow.lerp(lookInput, 0.06);
+        // The camp breathes before any click: a slow drift, so the first seconds are never a still frame.
+        if (current === "camp" && !step) {
+            const t = performance.now() / 1000;
+            camera.position.x += Math.sin(t * 0.35) * 0.35;
+            camera.position.y += Math.sin(t * 0.5) * 0.12;
+            camera.lookAt(view.target);
+        }
         if (view.look > 0) {
             right.setFromMatrixColumn(camera.matrixWorld, 0);
             up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -312,8 +324,8 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
             v3(valley.target),
         ]);
         const startHeadlamp = view.headlamp;
-        const T_SWEEP = 2.5;
-        const T_RISE = 7.5;
+        const T_SWEEP = 1.4;
+        const T_RISE = 4;
         return run(OPENING_SECONDS, (t) => {
             const lamp = phase(t, 0, 0.8);
             const rise = phase(t, T_SWEEP, T_RISE) * 0.999 + 0.001;
@@ -361,10 +373,11 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         const list = step ? undefined : markersByChapter[current];
         if (!list) return options.onMarkers([]);
         options.onMarkers(
-            list.map((m) => {
+            list.map((m, i) => {
                 projected.copy(m.position).project(camera);
                 return {
                     id: m.id,
+                    lit: current === "trail" ? (campLit[i] ?? 0) > 0.5 : undefined,
                     x: (projected.x * 0.5 + 0.5) * window.innerWidth,
                     y: (1 - (projected.y * 0.5 + 0.5)) * window.innerHeight,
                     visible: projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.9,
@@ -397,7 +410,7 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
         info: { backend, renderer: describeAdapter(canvas, backend) },
         audio,
         startAudio() {
-            return audio.start(shots[current].audio);
+            return audio.start(shots[current].audio, shots[current].music);
         },
         setLook(x, y) {
             if (reducedMotion()) {
@@ -405,6 +418,9 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
                 return;
             }
             lookInput.set(THREE.MathUtils.clamp(x, -1, 1), THREE.MathUtils.clamp(y, -1, 1));
+        },
+        skip() {
+            stepEnd?.();
         },
         setNightMode(on) {
             auroraTarget = on ? 1 : 0;
@@ -438,7 +454,10 @@ export async function createScene(canvas: HTMLCanvasElement, options: SceneOptio
             const to = shots[change.to];
             const from = current;
             current = change.to;
-            if (audio.state !== "idle") audio.setMix(to.audio, 2);
+            if (audio.state !== "idle") {
+                audio.setMix(to.audio, 2);
+                audio.setMusic(to.music, change.from === "camp" && change.to === "valley" ? OPENING_SECONDS : 2);
+            }
             climb.group.visible = change.to === "wall";
             ropes.visible = change.to === "summit";
             if (change.to === "wall") {

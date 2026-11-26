@@ -46,3 +46,17 @@ The soundscape SHALL be generated in the browser, and the film SHALL NOT downloa
 
 - **WHEN** the film plays all five chapters with sound on
 - **THEN** no audio file is requested over the network
+
+### Requirement: Ambient music under the nature sounds
+
+The soundscape SHALL include generative ambient music (sustained chords and a sparse melody) in addition to the nature layers. Each chapter SHALL define the music's key and intensity, and changing chapter SHALL cross-fade it. The music SHALL be generated in the browser.
+
+#### Scenario: Music plays
+
+- **WHEN** the soundscape is on in any chapter
+- **THEN** the music layer is audible together with that chapter's nature layers
+
+#### Scenario: Music follows the climb
+
+- **WHEN** the visitor moves from the valley to the summit
+- **THEN** the music changes key and grows in intensity over the transition

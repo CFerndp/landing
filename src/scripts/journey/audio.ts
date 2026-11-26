@@ -1,3 +1,5 @@
+import { createMusic, type Music, type MusicState } from "./music";
+
 /**
  * Synthesised soundscape for The Route (Web Audio, no audio files).
  * Layers: fire, insects, wind and birds, mixed per chapter with gain ramps.
@@ -11,10 +13,17 @@ export const SILENT_MIX: Mix = { fire: 0, insects: 0, wind: 0, birds: 0 };
 
 const MUTE_KEY = "route:muted";
 const MASTER_LEVEL = 0.8;
+/** Nature sits under the music so the music carries the film. */
+const NATURE_LEVEL = 0.6;
 
 export interface Soundscape {
     /** Creates or resumes the audio graph. Call only from a visitor gesture. */
-    start(mix: Mix): Promise<void>;
+    start(mix: Mix, music: MusicState): Promise<void>;
+    /** Moves the music to a chapter's key and intensity over `seconds`. */
+    setMusic(music: MusicState, seconds?: number): void;
+    /** Music layer, for verification: RMS and the chord being held. */
+    musicRms(): number;
+    readonly musicChord: number[];
     /** Cross-fades all layers to a mix over `seconds`. */
     setMix(mix: Mix, seconds?: number): void;
     setMuted(muted: boolean): void;
@@ -69,6 +78,7 @@ export function createSoundscape(): Soundscape {
     const analysers = new Map<Layer, AnalyserNode>();
     const timers: number[] = [];
     let scratch = new Float32Array(1024);
+    let music: Music | null = null;
 
     const onVisibility = () => {
         if (!ctx) return;
@@ -200,13 +210,19 @@ export function createSoundscape(): Soundscape {
     }
 
     const soundscape: Soundscape = {
-        async start(mix) {
+        async start(mix, musicState) {
             if (!ctx) {
                 ctx = new AudioContext();
                 master = ctx.createGain();
                 master.gain.value = muted ? 0 : MASTER_LEVEL;
-                master.connect(ctx.destination);
+                // A gentle limiter so pads, bells and wind never clip together.
+                const limiter = ctx.createDynamicsCompressor();
+                limiter.threshold.value = -12;
+                limiter.ratio.value = 4;
+                master.connect(limiter).connect(ctx.destination);
                 buildGraph(ctx);
+                music = createMusic(ctx, musicState);
+                music.output.connect(master);
                 document.addEventListener("visibilitychange", onVisibility);
             }
             if (ctx.state !== "running" && !document.hidden) await ctx.resume();
@@ -219,7 +235,7 @@ export function createSoundscape(): Soundscape {
                 const gain = gains.get(layer) as GainNode;
                 gain.gain.cancelScheduledValues(t);
                 gain.gain.setValueAtTime(gain.gain.value, t);
-                gain.gain.linearRampToValueAtTime(mix[layer], t + seconds);
+                gain.gain.linearRampToValueAtTime(mix[layer] * NATURE_LEVEL, t + seconds);
             }
         },
         setMuted(next) {
@@ -237,6 +253,21 @@ export function createSoundscape(): Soundscape {
         get state() {
             return ctx ? ctx.state : "idle";
         },
+        setMusic(next, seconds = 2) {
+            music?.set(next, seconds);
+        },
+        musicRms() {
+            if (!music) return 0;
+            const a = music.analyser;
+            if (scratch.length !== a.fftSize) scratch = new Float32Array(a.fftSize);
+            a.getFloatTimeDomainData(scratch);
+            let sum = 0;
+            for (const v of scratch) sum += v * v;
+            return Math.sqrt(sum / scratch.length);
+        },
+        get musicChord() {
+            return music?.chord ?? [];
+        },
         gain(layer) {
             return gains.get(layer)?.gain.value ?? 0;
         },
@@ -251,6 +282,7 @@ export function createSoundscape(): Soundscape {
         },
         dispose() {
             timers.forEach((id) => clearTimeout(id));
+            music?.stop();
             document.removeEventListener("visibilitychange", onVisibility);
             void ctx?.close();
             ctx = null;

@@ -1,0 +1,191 @@
+---
+/**
+ * The page shell of The Route, shared by every language. Holds the language redirect,
+ * metadata and the script that boots the scene over the RouteFilm DOM layer.
+ */
+import RouteFilm from "../../pages/_partials/RouteFilm/index.astro";
+import { journeyCopy, type Locale } from "../../data/journeyCopy";
+
+interface Props {
+    locale: Locale;
+    /** Path of the English page and of the Spanish page, for the switch, redirect and hreflang. */
+    paths: Record<Locale, string>;
+    /** Lab pages stay out of search. */
+    noindex?: boolean;
+}
+
+const { locale, paths, noindex = false } = Astro.props;
+const t = journeyCopy[locale].ui;
+const otherLocale: Locale = locale === "en" ? "es" : "en";
+const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.com").href;
+---
+
+<!doctype html>
+<html lang={locale}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        {
+            locale === "en" && (
+                <script is:inline define:vars={{ esPath: paths.es }}>
+                    // First visit with a Spanish browser goes to the Spanish film, unless a language was chosen by hand.
+                    try {
+                        var chosen = localStorage.getItem("route:lang");
+                        var first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+                        if (!chosen && /^es\b/i.test(first)) location.replace(esPath + location.hash);
+                    } catch (e) {}
+                </script>
+            )
+        }
+        {noindex && <meta name="robots" content="noindex, nofollow" />}
+        <title>{t.pageTitle}</title>
+        <meta name="description" content={t.description} />
+        <link rel="alternate" hreflang="en" href={absolute(paths.en)} />
+        <link rel="alternate" hreflang="es" href={absolute(paths.es)} />
+        <link rel="alternate" hreflang="x-default" href={absolute(paths.en)} />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@400;600&display=swap"
+            rel="stylesheet"
+        />
+    </head>
+    <body>
+        <RouteFilm locale={locale} otherHref={paths[otherLocale]} homeHref={paths[locale]} />
+        <p class="lab-status" aria-hidden="true"><span id="route-lab-status">Starting…</span> · <span id="route-lab-webmcp">WebMCP: checking…</span></p>
+
+        <script>
+            import { mountFilm } from "../../scripts/journey/film";
+            import type { RouteScene } from "../../scripts/journey/scene";
+
+            const root = document.querySelector("[data-film]") as HTMLElement;
+            const canvas = root.querySelector("[data-film-canvas]") as HTMLCanvasElement;
+            const status = document.getElementById("route-lab-status") as HTMLElement;
+            const webmcpStatus = document.getElementById("route-lab-webmcp") as HTMLElement;
+            const params = new URLSearchParams(location.search);
+            const tierParam = params.get("tier");
+            const tier = tierParam === "medium" || tierParam === "low" ? tierParam : "high";
+            const WEBGPU_FAILED_KEY = "route:webgpu-failed";
+            const webgpuFailed = sessionStorage.getItem(WEBGPU_FAILED_KEY) === "1";
+            const forceWebGL = params.get("gl") === "1" || (webgpuFailed && params.get("gl") !== "0");
+            const textFade = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 200 : 900);
+
+            let scene: RouteScene | null = null;
+            let wantsAudio = false;
+            let opened = false;
+
+            const film = mountFilm(root, {
+                // Without a scene (still loading, or failed) chapters change with a text fade only.
+                transition: (change) => {
+                    if (change.to !== "camp") opened = true;
+                    return scene ? scene.transitionTo(change) : new Promise((resolve) => setTimeout(resolve, textFade()));
+                },
+                onSun: (progress) => scene?.setTrailProgress(progress),
+                onClimb: (progress) => scene?.setClimbProgress(progress),
+                onNightMode: (on) => scene?.setNightMode(on),
+                onSkip: () => scene?.skip(),
+                onFirstGesture: () => {
+                    // Sound starts with the first deliberate action, so deep links (/#wall) are not silent.
+                    if (scene) void scene.startAudio();
+                    else wantsAudio = true;
+                },
+            });
+            void film.controller.start();
+
+            // WebMCP probe (task 1.8): load the module only when the API exists.
+            if ("modelContext" in document) {
+                import("../../scripts/journey/webmcpProbe")
+                    .then(({ probeWebMCP }) => probeWebMCP())
+                    .then((result) => (webmcpStatus.textContent = `WebMCP: ${result}`))
+                    .catch((error: unknown) => {
+                        console.error("[route-lab] WebMCP registration failed", error);
+                        webmcpStatus.textContent = "WebMCP: registration failed";
+                    });
+            } else {
+                webmcpStatus.textContent = "WebMCP: unsupported";
+            }
+
+            let generation = 0;
+
+            function boot(target: HTMLCanvasElement, useWebGL: boolean): void {
+                const current = ++generation;
+                import("../../scripts/journey/scene")
+                    .then(({ createScene }) =>
+                        createScene(target, {
+                            forceWebGL: useWebGL,
+                            tier,
+                            powerPreference: params.get("gpu") === "low" ? "low-power" : undefined,
+                            onMarkers: (markers) => film.setMarkers(markers),
+                            onDeviceLost: (reason) => {
+                                // A lost WebGPU device (seen with Linux hybrid GPUs) falls back to WebGL2
+                                // on a fresh canvas: a canvas cannot switch context type.
+                                console.warn("[route-lab] GPU device lost, restarting on WebGL2:", reason);
+                                sessionStorage.setItem(WEBGPU_FAILED_KEY, "1");
+                                scene = null;
+                                if (useWebGL) {
+                                    status.textContent = "3D failed to start";
+                                    return;
+                                }
+                                const fresh = target.cloneNode(false) as HTMLCanvasElement;
+                                target.replaceWith(fresh);
+                                boot(fresh, true);
+                            },
+                        }),
+                    )
+                    .then((started) => {
+                        // A fallback boot may already have replaced this one.
+                        if (current !== generation) {
+                            started.dispose();
+                            return;
+                        }
+                        scene = started;
+                        // Join the film where it is: a dark camp before the headlamp, otherwise the current shot.
+                        const chapter = film.controller.current;
+                        started.setShot(chapter, chapter === "camp" && !opened ? { headlamp: 0 } : {});
+                        (window as unknown as { routeLab?: object }).routeLab = started.debug;
+                        document.documentElement.classList.add("scene-ready");
+                        status.textContent = `${started.info.backend} · ${started.info.renderer}`;
+                        film.attachAudio(started.audio);
+                        if (wantsAudio) void started.startAudio();
+                    })
+                    .catch((error: unknown) => {
+                        console.error("[route-lab] startup failed", error);
+                        status.textContent = "3D failed to start";
+                    });
+            }
+
+            // Pointer and device tilt sway the camera a little (the scene ignores it with reduced motion).
+            window.addEventListener("pointermove", (event) => {
+                if (event.pointerType !== "mouse") return;
+                scene?.setLook((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1);
+            });
+            window.addEventListener("deviceorientation", (event) => {
+                if (event.gamma === null || event.beta === null) return;
+                scene?.setLook(event.gamma / 30, (event.beta - 45) / 30);
+            });
+
+            // Boot after first paint so the text layer never waits on the engine.
+            // `?noscene=1` keeps the scene from loading, to check the page as it looks before (or without) 3D.
+            if (params.get("noscene") !== "1") requestAnimationFrame(() => setTimeout(() => boot(canvas, forceWebGL), 0));
+        </script>
+
+        <style is:global>
+            html,
+            body {
+                margin: 0;
+                background: #141a2b;
+            }
+            .lab-status {
+                position: fixed;
+                right: 0.75rem;
+                top: 3.2rem;
+                z-index: 3;
+                margin: 0;
+                font: 11px/1.4 ui-monospace, monospace;
+                color: #e8e4dc;
+                opacity: 0.45;
+            }
+        </style>
+    </body>
+</html>

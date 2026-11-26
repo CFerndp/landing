@@ -87,8 +87,8 @@ export const experience: ExperienceItem[] = [
   {
     id: "freelance",
     date: "2019 — Present",
-    role: "Software Developer (Freelance)",
-    company: "Digital Nomad",
+    role: "Freelance Software Engineer",
+    company: "Freelance",
     items: [
       "Scalable solutions with Kafka, ELK Stack, and Puppeteer for data streaming & automation",
       "High-performance web apps with React & TypeScript",

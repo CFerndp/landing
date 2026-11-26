@@ -69,7 +69,8 @@ src/
 │   │   ├── index.astro     # Blog listing with category filters
 │   │   └── [slug].astro    # Individual post page
 │   ├── cv.astro            # Text-first profile (/cv)
-│   ├── route-lab.astro     # Unlisted 3D spike for The Route (noindex)
+│   ├── route-lab.astro     # The Route, English (unlisted lab page until it replaces /)
+│   ├── es/route-lab.astro  # The Route, Spanish
 │   └── index.astro         # Home page
 ├── styles/
 │   └── global.css          # @theme tokens, keyframes, global utilities
@@ -135,6 +136,10 @@ Components follow a strict three-tier hierarchy:
 ### Data Layer
 
 All site content is typed and centralized in `src/data/`. Components never hardcode copy or configuration — they import from data files. When a concept (categories, skill colors, contact links) is needed in more than one place, it is defined once and imported everywhere.
+
+### The Route (home film)
+
+The home film tells the career as a climb in five chapters, rendered with three.js over real HTML (every chapter reads without JavaScript). Chapter data is in `src/data/journey.ts`, its words in English and Spanish in `src/data/journeyCopy.ts`, the scene in `src/scripts/journey/` and the page shell in `src/layouts/FilmLayout/`. Spanish browsers get the Spanish version; a switch lets visitors choose. Sound and music are generated in the browser.
 
 ### Profile page (`/cv`)
 

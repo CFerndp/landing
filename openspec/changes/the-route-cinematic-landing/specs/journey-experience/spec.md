@@ -93,3 +93,40 @@ Entering the Konami code on the home page SHALL switch the scene to a night mode
 
 - **WHEN** the visitor types the Konami sequence on the home page
 - **THEN** the sky turns to night with an aurora, and Escape returns to the previous lighting
+
+### Requirement: Alive before the first click
+
+The opening chapter SHALL show ambient motion (fire, stars, a slowly breathing camera and faint contour lines) without any visitor action, and the opening transition SHALL last no more than 6 seconds and SHALL be skippable.
+
+#### Scenario: Idle visitor
+
+- **WHEN** a visitor lands on the camp chapter and does nothing
+- **THEN** the scene keeps moving and the start control stays visible
+
+#### Scenario: Skip the opening
+
+- **WHEN** the visitor presses a key or clicks while the opening plays
+- **THEN** the film jumps to the end of the opening and shows the valley chapter
+
+### Requirement: Story beats in the scene
+
+On arriving at each chapter, a one-line story beat for that chapter SHALL appear large over the scene within 3 seconds, before the detailed card. Each experience and education entry SHALL have a headline and a story paragraph, shown in its milestone panel.
+
+#### Scenario: Beat on arrival
+
+- **WHEN** the camera lands on the trail chapter
+- **THEN** the trail's story beat appears over the scene, and then the chapter card
+
+#### Scenario: Entry story
+
+- **WHEN** the visitor opens the milestone panel for an entry
+- **THEN** the panel shows the entry's headline, its story paragraph and its highlights
+
+### Requirement: Interactions reveal the story
+
+Each visitor-steered moment SHALL reveal entry content as it progresses: lighting a trail camp SHALL show that entry's headline, and each pitch of the wall SHALL reveal the headline of one wall entry.
+
+#### Scenario: Camp lights up
+
+- **WHEN** dragging the sun reaches the start year of an entry
+- **THEN** its camp lights up and its headline appears next to it

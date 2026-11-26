@@ -16,6 +16,9 @@ The home page is a scroll-driven CV with neon styling. It reads like any other d
 - The Konami easter egg is kept and re-themed as a night mode with an aurora.
 - Experience data: GoodHabitz (Staff Engineer) and Hays are added. This is already on the branch.
 - **Search and AI discoverability** are guaranteed, not left to `/cv`. All five chapters are served as real HTML on `/`, so crawlers and visitors without JavaScript read the whole story. Every page gets complete metadata, JSON-LD (`ProfilePage` and `Person`, `BlogPosting` on posts), a sitemap, `robots.txt`, `llms.txt` and a markdown CV.
+- **The film must hook, not just look good.** The scene is alive before any click, the opening is short and skippable, every chapter lands a big one-line story beat in the scene within seconds, and each interaction reveals something (a camp lights up with what happened there, each pitch of the wall is a milestone). Richer stories for every job live in the milestone panels.
+- **Generative ambient music** (pads and sparse melody, one key and intensity per chapter) plays under the nature sounds, still with no audio files.
+- **The film is also in Spanish** at `/es/`, picked from the browser language (English by default) with a visible language switch. `/cv` and the blog stay in English.
 - **WebMCP tools** let AI agents in the browser query the profile, experience, skills and blog, open a post, and move the film to a chapter. They use `document.modelContext` when it exists and do nothing otherwise.
 
 ### Assumptions (decided by default; open to change)
@@ -23,7 +26,8 @@ The home page is a scroll-driven CV with neon styling. It reads like any other d
 - The look is **stylised** (topographic ink, painted light, fog, alpenglow), not photoreal. Without modelled assets, procedural photorealism looks fake and weighs a lot.
 - Mountain forms are **hand-shaped from noise**, using silhouettes he would recognise: El Yelmo's granite dome, the Siete Picos ridge and the Peñalara / La Maliciosa skyline. A real elevation model (IGN MDT, CC BY 4.0) is optional, needs a download and is only used if he approves.
 - The existing `feat/blacklight-route` experiment is not part of this change. Its climbing-hold idea comes back in chapter 4.
-- All UI copy is in English, as the repo rules require.
+- UI copy is in English, as the repo rules require, except the Spanish version of the film (an explicit exception Cristian asked for). `/cv` and the blog are not translated.
+- Job stories are adapted from his CV and LinkedIn; no figures are invented.
 
 ## Capabilities
 
@@ -35,6 +39,7 @@ The home page is a scroll-driven CV with neon styling. It reads like any other d
 - `ambient-audio`: the synthesised soundscape. Covers opt-in start, mute persistence and pausing when hidden.
 - `profile-page`: the text-first `/cv` page with all profile content, used for search and assistive technology.
 - `search-discoverability`: crawlable HTML for every chapter, metadata, structured data, sitemap, robots, `llms.txt` and the markdown CV.
+- `film-language`: English and Spanish versions of the film, chosen from the browser language with a remembered manual switch.
 - `webmcp-tools`: the browser tools exposed to AI agents through WebMCP, with their data source, feature detection and origin-trial token.
 
 ### Modified Capabilities

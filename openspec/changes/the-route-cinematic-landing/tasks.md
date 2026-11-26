@@ -45,6 +45,16 @@
 - [x] 4.6 Konami night mode with an aurora on `/`. Verify: the sequence toggles it and Escape restores the previous lighting.
 - [x] 4.7 Chapter audio mixes with 2 s cross-fades. Verify: analyser gains per layer match each chapter's mix after each transition.
 
+## 4b. Hook, stories, music and Spanish (review after phase 4)
+
+- [x] 4.8 Rename the freelance entry (no "Digital Nomad"). Verify: tests pass and the summit's "still on the rope" list shows "Freelance Software Engineer".
+- [x] 4.9 Add `src/data/journeyCopy.ts` with English and Spanish UI strings, chapter beats and ledes, and a headline and story for every entry, adapted from the CV and LinkedIn. Verify: a test fails on any missing key or entry in either language.
+- [x] 4.10 Idle life on the camp, opening cut to 6 s and skippable by key or click. Verify: an idle screenshot pair shows motion, and a click during the opening lands on the valley within 1 s.
+- [x] 4.11 Story beats over the scene on arrival, camp headlines on the trail, and per-pitch reveals on the wall. Panels show headline, story and highlights. Verify: screenshots of each beat, a lit camp with its headline, and a mid-climb reveal.
+- [x] 4.12 Generative music layer with per-chapter key and intensity, plus a reverb bus. Verify: the music analyser RMS is above 0 in every chapter, the root note changes between chapters, and no audio file is requested.
+- [x] 4.13 Spanish film at `/es/`: locale prop on `RouteFilm`, browser redirect with remembered choice, language switch, `lang` and `hreflang`, and Spanish titles and live-region text. Verify: an `es-ES` browser lands on `/es/#hash`, the switch persists, and the built HTML of both pages is complete.
+- [x] 4.14 Update `.github/copilot-instructions.md` and `README.md`: the Spanish exception, `journeyCopy.ts`, and how to add an entry's story. Verify: the docs match the code.
+
 ## 5. Resilience
 
 - [ ] 5.1 Implement the quality tiers with the startup probe and runtime step-down. Verify: forcing low fps (CPU throttling ×6) steps the tier down within 3 s without a crash.

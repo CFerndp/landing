@@ -1,6 +1,7 @@
 import type { ChapterId } from "../../data/journey";
 import type { LightState } from "./atmosphere";
 import type { Mix } from "./audio";
+import type { MusicState } from "./music";
 import { LANDMARKS, type Terrain } from "./terrain";
 
 export type Vec3 = [number, number, number];
@@ -21,6 +22,8 @@ export interface Shot {
     look: number;
     /** Sea of clouds below the summit (0..1). */
     clouds: number;
+    /** Key and intensity of the music (design.md § 16). */
+    music: MusicState;
     audio: Mix;
 }
 
@@ -74,11 +77,13 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             target: [camp.x - 5.5, 0.9, camp.z - 3.5],
             light: LIGHT.night,
             rise: 0.001,
-            contourGlow: 0,
+            // Faint lines on the dark map hint at what the headlamp will reveal.
+            contourGlow: 0.12,
             contourInk: 0.15,
             headlamp: 1,
             look: 0.8,
             clouds: 0,
+            music: { root: 45, mode: "minor", intensity: 0.3, density: 0.25 },
             audio: { fire: 0.55, insects: 0.45, wind: 0.08, birds: 0 },
         },
         valley: {
@@ -91,6 +96,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             headlamp: 0,
             look: 3,
             clouds: 0,
+            music: { root: 50, mode: "minor", intensity: 0.45, density: 0.45 },
             audio: { fire: 0.12, insects: 0.2, wind: 0.2, birds: 0.25 },
         },
         trail: {
@@ -103,6 +109,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             headlamp: 0,
             look: 1.5,
             clouds: 0,
+            music: { root: 48, mode: "major", intensity: 0.6, density: 0.7 },
             audio: { fire: 0, insects: 0.05, wind: 0.3, birds: 0.55 },
         },
         wall: {
@@ -115,6 +122,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             headlamp: 0,
             look: 0.8,
             clouds: 0,
+            music: { root: 52, mode: "sus", intensity: 0.65, density: 0.4 },
             audio: { fire: 0, insects: 0.1, wind: 0.5, birds: 0.1 },
         },
         summit: {
@@ -128,6 +136,7 @@ export function createShots(terrain: Terrain): Record<ChapterId, Shot> {
             headlamp: 0,
             look: 2,
             clouds: 1,
+            music: { root: 50, mode: "major", intensity: 0.9, density: 0.8 },
             audio: { fire: 0, insects: 0, wind: 0.65, birds: 0.15 },
         },
     };
