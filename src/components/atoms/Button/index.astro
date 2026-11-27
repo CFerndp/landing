@@ -1,0 +1,67 @@
+---
+import type { Accent } from "../../../lib/accent";
+
+interface Props {
+    href?: string;
+    color?: Accent;
+    /** `solid` for the main action on a page, `outline` for the rest. */
+    variant?: "solid" | "outline";
+    target?: string;
+    rel?: string;
+    type?: "button" | "submit" | "reset";
+    download?: string | boolean;
+    class?: string;
+}
+
+const { href, color = "cyan", variant = "outline", target, rel, type = "button", download, class: className = "" } = Astro.props;
+const classes = ["btn", `btn--${variant}`, className];
+const style = `--accent: var(--color-${color})`;
+---
+
+{
+    href ? (
+        <a href={href} target={target} rel={rel} download={download} class:list={classes} style={style}>
+            <slot />
+        </a>
+    ) : (
+        <button type={type} class:list={classes} style={style}>
+            <slot />
+        </button>
+    )
+}
+
+<style>
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.65rem 1.3rem;
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-decoration: none;
+        border-radius: 999px;
+        cursor: pointer;
+        transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease;
+    }
+    .btn--solid {
+        color: var(--color-slate-deep);
+        background: var(--accent);
+        border: 1px solid var(--accent);
+    }
+    .btn--solid:hover {
+        background: color-mix(in srgb, var(--accent) 82%, var(--color-paper));
+    }
+    .btn--outline {
+        color: var(--color-paper);
+        background: transparent;
+        border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .btn--outline:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+</style>

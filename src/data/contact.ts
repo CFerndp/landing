@@ -1,4 +1,6 @@
-export type ContactColor = "blue" | "green" | "pink";
+import type { Accent } from "../lib/accent";
+
+export type ContactColor = Accent;
 
 export interface ContactItem {
   label: string;
@@ -14,7 +16,7 @@ export const contact: ContactItem[] = [
     label: "Email",
     value: "mailto:hello@cferndp.com",
     displayValue: "hello@cferndp.com",
-    iconColor: "blue",
+    iconColor: "cyan",
     icon: "✉",
     isExternal: false,
   },
@@ -22,7 +24,7 @@ export const contact: ContactItem[] = [
     label: "LinkedIn",
     value: "https://www.linkedin.com/in/cferndp/",
     displayValue: "linkedin.com/in/cferndp",
-    iconColor: "blue",
+    iconColor: "cyan",
     icon: "in",
     isExternal: true,
   },
@@ -30,7 +32,7 @@ export const contact: ContactItem[] = [
     label: "GitHub",
     value: "https://github.com/CFerndp",
     displayValue: "github.com/CFerndp",
-    iconColor: "green",
+    iconColor: "gold",
     icon: "⌥",
     isExternal: true,
   },

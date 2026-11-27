@@ -5,11 +5,11 @@ import ContactCard from "../../../components/molecules/ContactCard/index.astro";
 ---
 
 <section id="contact">
-    <SectionTitle color="blue">Let's Connect</SectionTitle>
+    <SectionTitle color="cyan">Let's Connect</SectionTitle>
 
     <p class="contact-subtitle reveal">
-        Open to new opportunities, collaborations, and interesting
-        conversations. Don't hesitate to reach out!
+        Open to new opportunities, collaborations and good
+        conversations. Write to me.
     </p>
 
     <div class="contact-grid">
@@ -32,22 +32,17 @@ import ContactCard from "../../../components/molecules/ContactCard/index.astro";
 
 <style>
     .contact-subtitle {
-        text-align: center;
-        color: #888;
-        margin-bottom: 3rem;
-        font-size: 1rem;
-        line-height: 1.8;
-        max-width: 600px;
-        margin-left: auto;
-        margin-right: auto;
+        color: var(--muted);
+        margin-bottom: 2rem;
+        font-size: 1.05rem;
+        line-height: 1.7;
+        max-width: 60ch;
     }
 
     .contact-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 1.5rem;
-        max-width: 800px;
-        margin: 0 auto;
+        gap: 1rem;
     }
 
     @media (max-width: 400px) {

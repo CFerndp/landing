@@ -1,25 +1,24 @@
 ---
 import { profile } from "../../../data/profile";
-import NeonButton from "../../../components/atoms/NeonButton/index.astro";
+import Button from "../../../components/atoms/Button/index.astro";
 import { experience } from "../../../data/experience";
+import { location } from "../../../lib/profileQuery";
 
 // The oldest job is the start of the route, at the foot of the wall.
 const firstYear = experience.at(-1)?.date.match(/\d{4}/)?.[0];
 ---
 
 <header class="cv-header">
-    <h1 class="cv-header__name font-orbitron">{profile.name}</h1>
-    <p class="cv-header__role">{profile.subtitle}</p>
-    <p class="cv-header__location font-mono">{profile.location.replace("📍 ", "")}</p>
+    <h1 class="cv-header__name">{profile.name}</h1>
+    <p class="cv-header__role">{profile.subtitle} <span class="cv-header__location">in {location()}</span></p>
     <div class="cv-header__actions">
-        <NeonButton href="/?view=film" color="blue">Watch The Route</NeonButton>
-        <NeonButton href="/cv_cristian_fernandez.pdf" download="cv_cristian_fernandez.pdf" color="pink">Download CV (PDF)</NeonButton>
+        <Button href="/?view=film" color="cyan" variant="solid">Watch The Route</Button>
+        <Button href="/cv_cristian_fernandez.pdf" download="cv_cristian_fernandez.pdf" color="pink">Download CV (PDF)</Button>
     </div>
     {
         firstYear && (
-            <p class="cv-header__route font-mono">
-                Scroll to climb down the route: today at the top, {firstYear} on the ground. Click a glowing hold to jump
-                to that job.
+            <p class="cv-header__route">
+                Scroll to climb down the wall: today at the top, {firstYear} on the ground. Click a glowing hold to jump to that job.
             </p>
         )
     }
@@ -31,49 +30,46 @@ const firstYear = experience.at(-1)?.date.match(/\d{4}/)?.[0];
         z-index: 1;
         max-width: 1100px;
         margin: 0 auto;
-        padding: 8rem 2rem 2rem;
-        text-align: center;
+        padding: 8rem 2rem 1rem;
     }
     .cv-header__name {
         margin: 0;
-        font-size: clamp(2rem, 6vw, 3.5rem);
-        color: #fff;
+        font-size: clamp(2.4rem, 7vw, 4.2rem);
+        font-weight: 800;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: var(--color-paper);
     }
     .cv-header__role {
-        margin: 0.5rem 0 0;
-        font-size: 1.25rem;
-        color: #00e5ff;
+        margin: 0.75rem 0 0;
+        font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+        color: var(--color-paper);
     }
     .cv-header__location {
-        margin: 0.25rem 0 0;
-        color: #9a9aa8;
+        color: var(--muted);
     }
     .cv-header__actions {
         display: flex;
         flex-wrap: wrap;
-        justify-content: center;
-        gap: 1rem;
-        margin-top: 2rem;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
     }
     /* Shown only once the wall runs with clickable holds (set by routeScene.ts). */
     .cv-header__route {
         display: none;
-        margin: 2rem 0 0;
+        margin: 1.75rem 0 0;
         max-width: 46ch;
+        font-family: var(--font-mono);
         font-size: 0.8rem;
         line-height: 1.6;
-        color: rgba(224, 224, 232, 0.6);
+        color: var(--faint);
     }
     :global(html[data-route="interactive"]) .cv-header__route {
         display: block;
     }
-    /* Wide screens: text on the left, the wall on the right. */
-    @media (min-width: 1240px) {
+    @media (max-width: 768px) {
         .cv-header {
-            text-align: left;
-        }
-        .cv-header__actions {
-            justify-content: flex-start;
+            padding: 6.5rem 1.2rem 0.5rem;
         }
     }
 </style>

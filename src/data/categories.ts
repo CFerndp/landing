@@ -1,7 +1,7 @@
 export const CATEGORIES = [
-    { value: "tech",       label: "Tech",       color: "blue"   },
-    { value: "personal",   label: "Personal",   color: "purple" },
-    { value: "adventures", label: "Adventures", color: "green"  },
+    { value: "tech",       label: "Tech",       color: "cyan"   },
+    { value: "personal",   label: "Personal",   color: "violet" },
+    { value: "adventures", label: "Adventures", color: "gold"   },
 ] as const;
 
 export type Category      = (typeof CATEGORIES)[number]["value"];

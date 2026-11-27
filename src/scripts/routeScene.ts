@@ -150,7 +150,7 @@ function makeWallTexture(): CanvasTexture {
 
 /** Year tag written on climbing tape, as a sprite next to a career hold. */
 function makeLabel(text: string, color: Color): Sprite {
-    const font = '600 52px "Share Tech Mono", monospace';
+    const font = '600 52px "JetBrains Mono", monospace';
     const measure = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
     measure.font = font;
     const c = document.createElement("canvas");
@@ -175,7 +175,7 @@ function makeLabel(text: string, color: Color): Sprite {
 export function startRouteScene({ canvas, reducedMotion }: Options): () => void {
     const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     const scene = new Scene();
-    scene.background = new Color("#07050d");
+    scene.background = new Color("#0d1220"); // --color-slate-deep
     const camera = new PerspectiveCamera(FOV, 1, 0.1, 80);
 
     // UV-lamp lighting: low violet fill + a "blacklight" following the camera.
@@ -444,7 +444,7 @@ export function startRouteScene({ canvas, reducedMotion }: Options): () => void 
 
     /** Only react where the pointer is over empty page, not over text or controls. */
     const overContent = (t: EventTarget | null) =>
-        t instanceof Element && !!t.closest("a, button, input, textarea, nav, .timeline-item, .neon-card, [role='dialog'], p, h1, h2, h3, li");
+        t instanceof Element && !!t.closest("a, button, input, textarea, nav, .timeline-item, .card, [role='dialog'], p, h1, h2, h3, li");
 
     function onPointerMove(e: PointerEvent) {
         pointerTarget.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);

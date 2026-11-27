@@ -1,6 +1,6 @@
 # cferndp — Personal Landing & Blog
 
-Personal developer landing page and technical blog. Built as a static site with a neon/cyberpunk aesthetic.
+Personal developer landing page and technical blog. Built as a static site: the home page is The Route, a 3D film of my career as a climb through La Pedriza, and `/cv` and the blog share its night palette.
 
 ---
 
@@ -32,9 +32,10 @@ npm run preview   # preview the production build locally
 src/
 ├── components/
 │   ├── atoms/              # Smallest reusable primitives
-│   │   ├── NeonBadge/      # Colored pill/square tag
-│   │   ├── NeonButton/     # CTA button (renders <a> or <button>)
-│   │   └── SectionTitle/   # Heading with decorative neon underline
+│   │   ├── Badge/          # Accent pill/square tag
+│   │   ├── Button/         # Action (renders <a> or <button>), solid or outline
+│   │   ├── SectionTitle/   # Heading with a short accent rule
+│   │   └── SeoMeta/        # Head tags: canonical, OG, Twitter, JSON-LD
 │   ├── molecules/          # Combinations of atoms
 │   │   ├── ContactCard/    # Contact link with icon
 │   │   ├── EducationCard/  # Education entry card
@@ -43,8 +44,7 @@ src/
 │   │   └── TimelineItem/   # Work experience entry
 │   └── organisms/          # Self-contained globally reused sections
 │       ├── Footer/
-│       ├── Navbar/         # Fixed nav with scroll-spy active link
-│       └── Particles/      # Animated background particles
+│       └── Navbar/         # Fixed nav with scroll-spy active link
 ├── content/
 │   └── blog/               # Markdown blog posts
 ├── data/                   # Single source of truth for all site content
@@ -128,7 +128,7 @@ Components follow a strict three-tier hierarchy:
 
 ### CSS Strategy
 
-- **Scoped `<style>`** inside each `.astro` file for component-specific visual styles (glows, animations, neon effects)
+- **Scoped `<style>`** inside each `.astro` file for component-specific visual styles (accents, transitions, layout)
 - **Tailwind utilities** inline in templates for structural rules (`flex`, `grid`, `gap-*`, `p-*`, etc.)
 - **`global.css`** only for truly global rules: `@theme` tokens, `@keyframes`, base reset, scroll reveal utilities, and blog prose overrides
 - No separate `styles.css` files alongside components — ever
@@ -167,7 +167,7 @@ The header links back to the home film ("Watch The Route") and offers the CV PDF
 Every page wraps its content with `BaseLayout`. The layout automatically provides:
 
 - Global CSS and font loading
-- `<Particles />` background animation
+- Fonts (Bricolage Grotesque, JetBrains Mono), `SeoMeta` and the WebMCP feature check
 - Konami code easter egg 🐕
 - A `js` class on `<html>` and the scroll-reveal observer: `.reveal` content is only hidden when scripts run, so every page stays readable without JavaScript
 

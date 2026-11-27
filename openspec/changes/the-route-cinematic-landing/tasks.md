@@ -97,10 +97,10 @@
 
 ## 6. Visual identity restyle
 
-- [ ] 6.1 Replace the `@theme` tokens and fonts in `global.css` with the mountain palette plus neon accents, and remove Particles from `BaseLayout`. Verify: `astro check` passes, and a grep finds no hardcoded neon hexes left outside the token file.
-- [ ] 6.2 Rename and restyle the atoms (`NeonBadge` → `Badge`, `NeonButton` → `Button`), SectionTitle, Navbar, Footer, TimelineItem and the cards to use the tokens. Verify: screenshots of `/cv` and the blog at 390, 1280 and 1512 px.
-- [ ] 6.3 Restyle the blog list and post pages (no 3D). Verify: screenshots of the blog index and one post, and the lightbox still works.
-- [ ] 6.4 Update `README.md` and `.github/copilot-instructions.md` for the new tokens, component names and CSS rules. Verify: the docs match the component folder names.
+- [x] 6.1 Replace the `@theme` tokens and fonts in `global.css` with the film palette (slate, paper, granite; cyan, pink, gold, violet as accents) and Bricolage Grotesque + JetBrains Mono, and remove Particles. Verify: `astro check` passes, and a grep finds no hardcoded colours in components and pages outside the token file, except the film (`RouteFilm`, `FilmLayout`) and the canvas code (`routeScene.ts`, the wall veil, the Konami matrix), which keep their own palettes.
+- [x] 6.2 Rename and restyle the atoms (`NeonBadge` → `Badge`, `NeonButton` → `Button`), SectionTitle, Navbar, Footer, TimelineItem and the cards to use the tokens. Verify: screenshots of `/cv` and the blog at 390, 1280 and 1512 px.
+- [x] 6.3 Restyle the blog list and post pages (no 3D). Verify: screenshots of the blog index and one post, and the lightbox still works.
+- [x] 6.4 Update `README.md` and `.github/copilot-instructions.md` for the new tokens, component names and CSS rules. Verify: the docs match the component folder names.
 
 ## 7. SEO and WebMCP
 

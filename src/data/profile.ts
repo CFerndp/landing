@@ -18,11 +18,11 @@ export const profile = {
   ],
 
   details: [
-    { label: "STATUS", value: "Staff Engineer at GoodHabitz" },
-    { label: "LOCATION", value: "Madrid, Spain" },
-    { label: "FOCUS", value: "React · Django · Node.js · Architecture" },
-    { label: "SPECIALTIES", value: "Technical Leadership · System Design" },
-    { label: "STYLE", value: "Contractor · Freelance" },
+    { label: "Status", value: "Staff Engineer at GoodHabitz" },
+    { label: "Location", value: "Madrid, Spain" },
+    { label: "Focus", value: "React · Django · Node.js · Architecture" },
+    { label: "Specialties", value: "Technical Leadership · System Design" },
+    { label: "Style", value: "Contractor · Freelance" },
   ],
 
   interests: [

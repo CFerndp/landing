@@ -1,5 +1,5 @@
 ---
-import NeonBadge from "../../atoms/NeonBadge/index.astro";
+import Badge from "../../atoms/Badge/index.astro";
 import {
     CATEGORY_MAP,
     DEFAULT_CATEGORY,
@@ -37,41 +37,25 @@ const formattedDate = pubDate.toLocaleDateString("en-US", {
 ---
 
 <a href={`/blog/${slug}`} class="post-card-link">
-    <article class="post-card">
-        <div class="post-card__accent"></div>
-        <div class="post-card__inner">
-            <div class="post-meta">
-                <NeonBadge color={cat.color} shape="square">
-                    {cat.label}
-                </NeonBadge>
-                <time
-                    class="post-date font-mono"
-                    datetime={pubDate.toISOString()}
-                >
-                    {formattedDate}
-                </time>
-                {
-                    minutesRead && (
-                        <span class="minutes-read font-mono">
-                            // {minutesRead} min read
-                        </span>
-                    )
-                }
-            </div>
-            <h2 class="post-title font-orbitron">{title}</h2>
-            <p class="post-description">{description}</p>
-            {
-                tags.length > 0 && (
-                    <div class="post-tags">
-                        {tags.map((tag) => (
-                            <NeonBadge color="blue" shape="square">
-                                {tag}
-                            </NeonBadge>
-                        ))}
-                    </div>
-                )
-            }
+    <article class="post-card card">
+        <div class="post-meta">
+            <Badge color={cat.color} shape="square">{cat.label}</Badge>
+            <time class="post-date" datetime={pubDate.toISOString()}>{formattedDate}</time>
+            {minutesRead && <span class="minutes-read">{minutesRead} min read</span>}
         </div>
+        <h2 class="post-title">{title}</h2>
+        <p class="post-description">{description}</p>
+        {
+            tags.length > 0 && (
+                <div class="post-tags">
+                    {tags.map((tag) => (
+                        <Badge color="cyan" shape="square">
+                            {tag}
+                        </Badge>
+                    ))}
+                </div>
+            )
+        }
     </article>
 </a>
 
@@ -81,45 +65,17 @@ const formattedDate = pubDate.toLocaleDateString("en-US", {
         display: block;
         height: 100%;
     }
-
     .post-card {
-        background: var(--card-bg);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 8px;
-        overflow: hidden;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        transition:
-            transform 0.3s ease,
-            border-color 0.3s ease,
-            box-shadow 0.3s ease;
         height: 100%;
         display: flex;
         flex-direction: column;
+        padding: 1.5rem;
+        transition: border-color 0.2s ease;
     }
-
-    .post-card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(0, 229, 255, 0.4);
-        box-shadow:
-            0 0 20px rgba(0, 229, 255, 0.15),
-            0 0 40px rgba(0, 229, 255, 0.06),
-            0 8px 32px rgba(0, 0, 0, 0.4);
+    .post-card-link:hover .post-card,
+    .post-card-link:focus-visible .post-card {
+        border-color: color-mix(in srgb, var(--color-cyan) 45%, transparent);
     }
-
-    .post-card__accent {
-        height: 2px;
-        background: linear-gradient(90deg, #00e5ff, #bf5fff);
-        flex-shrink: 0;
-    }
-
-    .post-card__inner {
-        padding: 1.8rem;
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-    }
-
     .post-meta {
         display: flex;
         align-items: center;
@@ -127,47 +83,34 @@ const formattedDate = pubDate.toLocaleDateString("en-US", {
         flex-wrap: wrap;
         margin-bottom: 0.9rem;
     }
-
-    .post-date {
-        color: #39ff14;
-        font-size: 0.78rem;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-    }
-
+    .post-date,
     .minutes-read {
-        color: #555;
-        font-size: 0.75rem;
-        letter-spacing: 1px;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--faint);
     }
-
     .post-title {
-        color: #fff;
-        font-size: clamp(0.95rem, 2.2vw, 1.2rem);
+        color: var(--color-paper);
+        font-size: clamp(1.1rem, 2.2vw, 1.3rem);
         font-weight: 700;
-        line-height: 1.35;
-        margin-bottom: 0.9rem;
-        letter-spacing: 1px;
-        transition: color 0.3s ease;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+        margin-bottom: 0.7rem;
     }
-
-    .post-card:hover .post-title {
-        color: #00e5ff;
-        text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+    .post-card-link:hover .post-title {
+        color: var(--color-cyan);
     }
-
     .post-description {
-        color: #bbb;
-        font-size: 0.95rem;
-        line-height: 1.7;
-        margin-bottom: 1.4rem;
+        color: var(--muted);
+        font-size: 0.98rem;
+        line-height: 1.65;
+        margin-bottom: 1.2rem;
         flex: 1;
     }
-
     .post-tags {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.4rem;
         margin-top: auto;
     }
 </style>

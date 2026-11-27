@@ -2,22 +2,29 @@
 @plugin "@tailwindcss/typography";
 
 /* ── THEME ─────────────────────────────────────────────────────────────────── */
+/* The film's palette (src/pages/_partials/RouteFilm): night slate and paper, with neon
+   kept for accents only. Every colour outside this block reads from these tokens. */
 @theme {
-  --color-neon-blue: #00e5ff;
-  --color-neon-green: #39ff14;
-  --color-neon-pink: #ff2d95;
-  --color-neon-purple: #bf5fff;
-  --color-dark-bg: #0a0a0f;
+  --color-slate: #141a2b;
+  --color-slate-deep: #0d1220;
+  --color-slate-line: #26304a;
+  --color-granite: #b9ad9c;
+  --color-paper: #ece7de;
+  --color-cyan: #00e5ff;
+  --color-pink: #ff2d95;
+  --color-gold: #f6c56b;
+  --color-violet: #bf5fff;
+  --color-alpenglow: #f2a0a8;
 
-  --font-orbitron: "Orbitron", sans-serif;
-  --font-rajdhani: "Rajdhani", sans-serif;
-  --font-mono: "Share Tech Mono", monospace;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* ── CSS CUSTOM PROPERTIES ─────────────────────────────────────────────────── */
 :root {
-  --card-bg: rgba(15, 15, 25, 0.85);
-  --glass: rgba(255, 255, 255, 0.04);
+  --card-bg: color-mix(in srgb, var(--color-slate-deep) 88%, transparent);
+  --card-border: color-mix(in srgb, var(--color-granite) 16%, transparent);
+  --muted: color-mix(in srgb, var(--color-paper) 68%, var(--color-slate));
+  --faint: color-mix(in srgb, var(--color-paper) 45%, var(--color-slate));
 }
 
 /* ── BASE ───────────────────────────────────────────────────────────────────── */
@@ -32,52 +39,30 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  scrollbar-color: var(--color-slate-line) var(--color-slate);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
-  background: #0a0a0f;
-  color: #e0e0e8;
-  font-family: "Rajdhani", sans-serif;
+  background: var(--color-slate);
+  color: var(--color-paper);
+  font-family: var(--font-display);
   overflow-x: hidden;
   line-height: 1.6;
 }
 
-/* ── ANIMATED BACKGROUND GRID ──────────────────────────────────────────────── */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background:
-    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
-  background-size: 60px 60px;
-  animation: gridMove 20s linear infinite;
-  z-index: 0;
-  pointer-events: none;
+:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 3px;
 }
 
-@keyframes gridMove {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 60px 60px;
-  }
-}
-
-/* ── CUSTOM SCROLLBAR ──────────────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #0a0a0f;
-}
-::-webkit-scrollbar-thumb {
-  background: #00e5ff;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #bf5fff;
+::selection {
+  background: color-mix(in srgb, var(--color-cyan) 35%, transparent);
 }
 
 /* ── SECTIONS ───────────────────────────────────────────────────────────────── */
@@ -101,16 +86,17 @@ section {
   }
 }
 
-/* ── NEON CARD UTILITY ──────────────────────────────────────────────────────── */
-.neon-card {
+/* ── CARD UTILITY ───────────────────────────────────────────────────────────── */
+.card {
   background: var(--card-bg);
-  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-/* ── NEON LIST UTILITY (arrow bullets) ─────────────────────────────────────── */
-.neon-list {
+/* ── BULLET LIST UTILITY ────────────────────────────────────────────────────── */
+.bullet-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -119,22 +105,23 @@ section {
   gap: 0.45rem;
 }
 
-.neon-list li {
+.bullet-list li {
   position: relative;
-  padding-left: 1.4rem;
-  color: #aaa;
-  font-size: 0.92rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.95rem;
   line-height: 1.6;
 }
 
-.neon-list li::before {
-  content: "▸";
+.bullet-list li::before {
+  content: "";
   position: absolute;
   left: 0;
-  color: #00e5ff;
-  font-size: 0.8rem;
-  top: 0.05em;
-  text-shadow: 0 0 6px rgba(0, 229, 255, 0.5);
+  top: 0.68em;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--color-cyan);
 }
 
 /* ── REVEAL ON SCROLL ───────────────────────────────────────────────────────── */
@@ -175,118 +162,12 @@ section {
   transition-delay: 0.25s;
 }
 
-/* ── TYPEWRITER ─────────────────────────────────────────────────────────────── */
-.typewriter-wrapper {
-  display: inline-block;
-  max-width: 100%;
-}
-
-.typewriter {
-  overflow: hidden;
-  border-right: 2px solid #39ff14;
-  white-space: nowrap;
-  animation:
-    typing 3s steps(30, end) forwards,
-    blink 0.7s step-end infinite;
-  width: 0;
-  display: inline-block;
-}
-
-@keyframes typing {
-  from {
-    width: 0;
-  }
-  to {
-    width: 100%;
-  }
-}
-
-@keyframes blink {
-  50% {
-    border-color: transparent;
-  }
-}
-
-@media (max-width: 600px) {
-  .typewriter-wrapper {
-    display: block;
-    width: 100%;
-    padding: 0 1rem;
-  }
-
-  .typewriter {
-    white-space: normal;
-    text-align: center;
-    width: auto !important;
-    overflow: visible;
-    border-right: none;
-    animation: none;
-    font-size: clamp(0.85rem, 2.2vw, 1rem);
-    line-height: 1.5;
-  }
-}
-
-/* ── KEYFRAMES ──────────────────────────────────────────────────────────────── */
-@keyframes particleFloat {
-  0% {
-    transform: translateY(100vh) scale(0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-10vh) scale(1.5);
-    opacity: 0;
-  }
-}
-
-@keyframes ringPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.1;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 0.2;
-  }
-}
-
-@keyframes gradientShift {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes avatarGlow {
-  0% {
-    box-shadow:
-      0 0 20px rgba(0, 229, 255, 0.3),
-      0 0 40px rgba(0, 229, 255, 0.1);
-  }
-  100% {
-    box-shadow:
-      0 0 35px rgba(191, 95, 255, 0.5),
-      0 0 70px rgba(191, 95, 255, 0.2);
-  }
-}
-
 /* ── LIGHTBOX ────────────────────────────────────────────────────── */
 .lightbox {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.88);
+  background: color-mix(in srgb, var(--color-slate-deep) 92%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   display: flex;
@@ -306,11 +187,9 @@ section {
   max-width: 90vw;
   max-height: 85vh;
   object-fit: contain;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 229, 255, 0.2);
-  box-shadow:
-    0 0 50px rgba(0, 229, 255, 0.12),
-    0 20px 60px rgba(0, 0, 0, 0.8);
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-slate-deep) 80%, transparent);
   transform: scale(0.92);
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
   cursor: zoom-out;
@@ -325,12 +204,12 @@ section {
   top: 1.25rem;
   right: 1.25rem;
   background: transparent;
-  border: 1px solid rgba(0, 229, 255, 0.25);
-  color: #00e5ff;
+  border: 1px solid var(--card-border);
+  color: var(--color-paper);
   font-size: 1rem;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 4px;
+  border-radius: 999px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -342,8 +221,8 @@ section {
 }
 
 .lightbox__close:hover {
-  background: rgba(0, 229, 255, 0.1);
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.3);
+  border-color: var(--color-cyan);
+  color: var(--color-cyan);
 }
 
 /* Hint that all images are clickable */
@@ -378,15 +257,11 @@ img {
   left: 50%;
   transform: translate(-50%, -50%) scale(0.8);
   z-index: 9999;
-  background: rgba(10, 10, 15, 0.95);
-  border: 2px solid #39ff14;
+  background: var(--color-slate-deep);
+  border: 1px solid var(--color-cyan);
   border-radius: 12px;
   padding: 2rem 3rem;
   text-align: center;
-  box-shadow:
-    0 0 40px rgba(57, 255, 20, 0.5),
-    0 0 80px rgba(57, 255, 20, 0.3),
-    inset 0 0 20px rgba(57, 255, 20, 0.1);
   opacity: 0;
   pointer-events: none;
   transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -402,163 +277,128 @@ img {
 }
 
 .easter-toast-text {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: clamp(1rem, 3vw, 1.4rem);
-  color: #39ff14;
-  text-shadow: 0 0 20px rgba(57, 255, 20, 0.8);
-  letter-spacing: 2px;
-  line-height: 1.6;
-  animation: toastGlow 1s ease-in-out infinite alternate;
+  color: var(--color-paper);
+  line-height: 1.5;
 }
 
 .easter-toast-hint {
-  font-family: "Share Tech Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: #666;
+  color: var(--faint);
   margin-top: 1rem;
-  letter-spacing: 1px;
 }
 
-@keyframes toastGlow {
-  0% {
-    text-shadow: 0 0 20px rgba(57, 255, 20, 0.6);
-  }
-  100% {
-    text-shadow:
-      0 0 30px rgba(57, 255, 20, 1),
-      0 0 60px rgba(57, 255, 20, 0.5);
-  }
-}
-
-/* ── TYPOGRAPHY PLUGIN — NEON OVERRIDES ─────────────────────────────────────── */
+/* ── TYPOGRAPHY PLUGIN ──────────────────────────────────────────────────────── */
 .prose {
-  --tw-prose-body: #bbb;
-  --tw-prose-headings: #fff;
-  --tw-prose-lead: #bbb;
-  --tw-prose-links: #00e5ff;
-  --tw-prose-bold: #fff;
-  --tw-prose-counters: #666;
-  --tw-prose-bullets: #00e5ff;
-  --tw-prose-hr: rgba(255, 255, 255, 0.08);
-  --tw-prose-quotes: #999;
-  --tw-prose-quote-borders: #bf5fff;
-  --tw-prose-captions: #666;
-  --tw-prose-code: #00e5ff;
-  --tw-prose-pre-code: #e0e0e8;
-  --tw-prose-pre-bg: rgba(15, 15, 25, 0.9);
-  --tw-prose-th-borders: rgba(0, 229, 255, 0.2);
-  --tw-prose-td-borders: rgba(255, 255, 255, 0.05);
+  --tw-prose-body: var(--muted);
+  --tw-prose-headings: var(--color-paper);
+  --tw-prose-lead: var(--muted);
+  --tw-prose-links: var(--color-cyan);
+  --tw-prose-bold: var(--color-paper);
+  --tw-prose-counters: var(--faint);
+  --tw-prose-bullets: var(--color-cyan);
+  --tw-prose-hr: var(--card-border);
+  --tw-prose-quotes: var(--muted);
+  --tw-prose-quote-borders: var(--color-gold);
+  --tw-prose-captions: var(--faint);
+  --tw-prose-code: var(--color-paper);
+  --tw-prose-pre-code: var(--color-paper);
+  --tw-prose-pre-bg: var(--color-slate-deep);
+  --tw-prose-th-borders: var(--card-border);
+  --tw-prose-td-borders: var(--card-border);
 
-  font-size: 1.05rem;
-  max-width: 72ch;
+  font-size: 1.08rem;
+  max-width: 68ch;
   margin: 0 auto;
-  color: #bbb;
-  line-height: 1.8;
+  line-height: 1.75;
 }
 
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4 {
-  font-family: "Orbitron", sans-serif !important;
-  text-transform: uppercase;
-  letter-spacing: 2px;
+.prose :where(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.prose h1 {
-  color: #00e5ff !important;
-  text-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+/* The global reset (margin: 0) is unlayered and beats the plugin's spacing, so it is restated here. */
+.prose :where(p, ul, ol, pre, table, blockquote, figure) {
+  margin-bottom: 1.25em;
 }
-.prose h2 {
-  color: #bf5fff !important;
-  text-shadow: 0 0 12px rgba(191, 95, 255, 0.4);
+.prose :where(h2) {
+  font-size: 1.6em;
+  line-height: 1.25;
+  margin: 2em 0 0.75em;
 }
-.prose h3 {
-  color: #39ff14 !important;
-  text-shadow: 0 0 10px rgba(57, 255, 20, 0.4);
+.prose :where(h3) {
+  font-size: 1.25em;
+  line-height: 1.35;
+  margin: 1.75em 0 0.6em;
 }
-.prose h4 {
-  color: #fff !important;
+.prose :where(h4) {
+  margin: 1.5em 0 0.5em;
+}
+.prose :where(ul, ol) {
+  padding-left: 1.4em;
+}
+.prose :where(li) {
+  margin: 0.35em 0;
+}
+.prose :where(blockquote) {
+  padding-left: 1em;
+  border-left: 3px solid var(--color-gold);
+  font-style: italic;
 }
 
 .prose a {
-  color: #00e5ff;
   text-underline-offset: 3px;
-  transition: text-shadow 0.3s;
 }
 .prose a:hover {
-  text-shadow: 0 0 8px #00e5ff;
+  color: var(--color-paper);
 }
 
-.prose code {
-  font-family: "Share Tech Mono", monospace !important;
-  font-size: 0.88em !important;
-  background: rgba(0, 229, 255, 0.07) !important;
-  border: 1px solid rgba(0, 229, 255, 0.15) !important;
-  color: #00e5ff !important;
-  padding: 0.15em 0.45em !important;
-  border-radius: 4px !important;
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: color-mix(in srgb, var(--color-paper) 8%, transparent);
+  border-radius: 4px;
+  padding: 0.12em 0.4em;
 }
-
-.prose p {
-  margin-bottom: 1.5rem;
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after {
+  content: none;
 }
 
 .prose pre {
-  background: rgba(15, 15, 25, 0.9) !important;
-  border: 1px solid rgba(0, 229, 255, 0.15) !important;
-  border-radius: 8px !important;
-  padding: 1.5rem !important;
-  overflow-x: auto !important;
-  margin-bottom: 1.8rem !important;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
 }
 
 .prose pre code {
-  background: transparent !important;
-  border: none !important;
-  color: #e0e0e8 !important;
-  font-size: 0.9rem !important;
-}
-
-.prose blockquote {
-  border-left-color: #bf5fff !important;
-  color: #999 !important;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
 }
 
 .prose img {
-  border-radius: 8px;
-  border: 1px solid rgba(0, 229, 255, 0.15);
-  box-shadow:
-    0 0 24px rgba(0, 229, 255, 0.07),
-    0 4px 24px rgba(0, 0, 0, 0.5);
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
   display: block;
   margin: 2rem auto;
   max-width: 100%;
-  transition: box-shadow 0.3s ease;
-}
-
-.prose img:hover {
-  box-shadow:
-    0 0 32px rgba(0, 229, 255, 0.15),
-    0 6px 30px rgba(0, 0, 0, 0.6);
 }
 
 /* Image caption: italic paragraph immediately after an image paragraph */
 .prose p:has(> img:only-child) + p:has(> em:only-child) {
   text-align: center;
-  font-size: 0.8rem;
-  color: #555;
-  font-style: italic;
-  font-family: "Share Tech Mono", monospace;
-  letter-spacing: 0.5px;
+  font-size: 0.85rem;
+  color: var(--faint);
   margin-top: -1rem;
   margin-bottom: 2rem;
 }
 
 .prose th {
-  font-family: "Orbitron", sans-serif !important;
-  font-size: 0.75rem !important;
-  letter-spacing: 2px !important;
-  color: #00e5ff !important;
-  text-transform: uppercase !important;
+  font-size: 0.85rem;
+  color: var(--color-paper);
 }

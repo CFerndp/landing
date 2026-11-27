@@ -34,39 +34,27 @@ import { logos } from "../../../data/logos";
         position: relative;
         padding-left: 3rem;
     }
-
+    /* The rope: pink, like the climber's line in the film and on the wall. */
     .timeline::before {
         content: "";
         position: absolute;
         left: 0;
-        top: 0;
-        bottom: 0;
+        top: 0.5rem;
+        bottom: 0.5rem;
         width: 2px;
-        background: linear-gradient(
-            to bottom,
-            #00e5ff,
-            #bf5fff,
-            #ff2d95,
-            #39ff14
-        );
         border-radius: 2px;
+        background: color-mix(in srgb, var(--color-pink) 70%, transparent);
     }
-
     @media (max-width: 768px) {
         .timeline {
             padding-left: 2rem;
         }
     }
-
     @media (max-width: 600px) {
         .timeline {
             padding-left: 1.5rem;
         }
-        .timeline::before {
-            width: 1px;
-        }
     }
-
     @media (max-width: 374px) {
         .timeline {
             padding-left: 1.2rem;

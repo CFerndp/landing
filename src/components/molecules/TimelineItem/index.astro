@@ -11,7 +11,7 @@ interface Props {
 const { date, role, company, items, logo } = Astro.props;
 ---
 
-<div class="timeline-item">
+<div class="timeline-item card">
     {
         logo && (
             <span class="logo" aria-hidden="true">
@@ -19,12 +19,12 @@ const { date, role, company, items, logo } = Astro.props;
             </span>
         )
     }
-    <div class="tl-date font-mono">{date}</div>
-    <div class="tl-role font-orbitron">{role}</div>
+    <div class="tl-date">{date}</div>
+    <h3 class="tl-role">{role}</h3>
     <div class="tl-company">{company}</div>
     {
         items.length > 0 && (
-            <ul class="neon-list tl-desc">
+            <ul class="bullet-list tl-desc">
                 {items.map((bullet) => <li>{bullet}</li>)}
             </ul>
         )
@@ -32,17 +32,17 @@ const { date, role, company, items, logo } = Astro.props;
 </div>
 
 <style>
-    /* Company logo on a light plate, top right of the card. */
+    /* Company logo on a light plate, top right of the card, like the trail signs in the film. */
     .logo {
         position: absolute;
-        top: 1rem;
-        right: 1rem;
+        top: 1.1rem;
+        right: 1.1rem;
         display: flex;
         align-items: center;
         height: 1.6rem;
         max-width: 6rem;
         padding: 0.2rem 0.45rem;
-        background: #f4f2ee;
+        background: var(--color-paper);
         border-radius: 6px;
     }
     /* Keep the first lines clear of the logo. */
@@ -58,77 +58,48 @@ const { date, role, company, items, logo } = Astro.props;
 
     .timeline-item {
         position: relative;
-        background: var(--card-bg);
-        border: 1px solid rgba(0, 229, 255, 0.08);
-        border-radius: 8px;
-        padding: 1.8rem;
-        margin-bottom: 1.8rem;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        transition:
-            transform 0.3s ease,
-            border-color 0.3s ease,
-            box-shadow 0.3s ease;
+        padding: 1.5rem 1.6rem;
+        margin-bottom: 1.25rem;
+        transition: border-color 0.2s ease;
+    }
+    .timeline-item:hover,
+    :global(:focus) > .timeline-item {
+        border-color: color-mix(in srgb, var(--color-cyan) 45%, transparent);
     }
 
-    .timeline-item:hover {
-        transform: translateX(6px);
-        border-color: rgba(0, 229, 255, 0.35);
-        box-shadow:
-            0 0 20px rgba(0, 229, 255, 0.12),
-            -4px 0 20px rgba(0, 229, 255, 0.08);
-    }
-
-    /* Timeline dot */
+    /* A stop on the rope: the timeline line lives in the Experience partial. */
     .timeline-item::before {
         content: "";
         position: absolute;
         left: -3rem;
-        top: 1.8rem;
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: #0a0a0f;
-        border: 2px solid #00e5ff;
-        box-shadow:
-            0 0 10px rgba(0, 229, 255, 0.7),
-            0 0 20px rgba(0, 229, 255, 0.3);
+        top: 1.75rem;
+        width: 11px;
+        height: 11px;
         margin-left: -5px;
-        transition:
-            border-color 0.3s ease,
-            box-shadow 0.3s ease;
-    }
-
-    .timeline-item:hover::before {
-        border-color: #bf5fff;
-        box-shadow:
-            0 0 10px rgba(191, 95, 255, 0.7),
-            0 0 20px rgba(191, 95, 255, 0.3);
+        border-radius: 50%;
+        background: var(--color-slate);
+        border: 2px solid var(--color-pink);
     }
 
     .tl-date {
+        font-family: var(--font-mono);
         font-size: 0.8rem;
-        color: #39ff14;
-        letter-spacing: 2px;
-        text-shadow: 0 0 8px rgba(57, 255, 20, 0.4);
-        margin-bottom: 0.5rem;
+        color: var(--color-gold);
+        margin-bottom: 0.4rem;
     }
-
     .tl-role {
-        font-size: clamp(0.95rem, 2vw, 1.1rem);
+        font-size: clamp(1.05rem, 2vw, 1.2rem);
         font-weight: 700;
-        color: #ffffff;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        margin-bottom: 0.3rem;
+        line-height: 1.3;
+        color: var(--color-paper);
+        margin-bottom: 0.15rem;
     }
-
     .tl-company {
         font-size: 0.95rem;
-        color: #ff2d95;
-        text-shadow: 0 0 8px rgba(255, 45, 149, 0.3);
-        margin-bottom: 1rem;
-        letter-spacing: 1px;
+        color: var(--muted);
+    }
+    .tl-desc {
+        margin-top: 1rem;
     }
 
     @media (max-width: 768px) {
@@ -136,25 +107,20 @@ const { date, role, company, items, logo } = Astro.props;
             left: -2rem;
         }
     }
-
     @media (max-width: 600px) {
         .timeline-item {
-            padding: 1.4rem;
+            padding: 1.25rem;
         }
         .timeline-item::before {
             left: -1.5rem;
-            width: 10px;
-            height: 10px;
+            width: 9px;
+            height: 9px;
             margin-left: -4px;
         }
     }
-
     @media (max-width: 374px) {
         .timeline-item::before {
             left: -1.2rem;
-            width: 8px;
-            height: 8px;
-            margin-left: -3px;
         }
     }
 </style>

@@ -39,6 +39,8 @@ interface Props {}
         }
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         try {
+            // The year tags are drawn on a canvas once: wait for their font, or they keep the fallback.
+            await document.fonts.load('600 52px "JetBrains Mono"').catch(() => undefined);
             const { startRouteScene } = await import("../../../scripts/routeScene");
             const stop = startRouteScene({ canvas, reducedMotion });
             requestAnimationFrame(() => (root.dataset.state = "ready"));
@@ -89,16 +91,16 @@ interface Props {}
         inset: 0;
         background: linear-gradient(
             90deg,
-            rgba(7, 5, 13, 0.82) 0%,
-            rgba(7, 5, 13, 0.55) 38%,
-            rgba(7, 5, 13, 0) 62%
+            rgba(20, 26, 43, 0.86) 0%,
+            rgba(20, 26, 43, 0.6) 38%,
+            rgba(20, 26, 43, 0) 62%
         );
     }
 
 
     @media (max-width: 1239px) {
         .route-scene__veil {
-            background: rgba(7, 5, 13, 0.62);
+            background: rgba(20, 26, 43, 0.72);
         }
     }
 </style>

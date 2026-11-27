@@ -151,7 +151,7 @@ A tiny inline check in `BaseLayout` runs `if ("modelContext" in document)` and o
   - new `@theme` tokens;
   - `NeonBadge` and `NeonButton` become generic `Badge` and `Button` with accent variants;
   - hardcoded hexes are replaced with tokens.
-- Particles are removed from `BaseLayout`, and the blog keeps a quiet static background.
+- Particles are removed from `BaseLayout`; `/cv` and the blog use the flat slate background. Headings are sentence case in Bricolage Grotesque (no uppercase tracking, no glows); JetBrains Mono only for dates and data. The wall keeps its UV neon, on the slate-deep background.
 - `/cv` keeps the UV-lit climbing wall from the `feat/blacklight-route` experiment (`RouteScene` partial, `src/scripts/routeScene.ts`, plain WebGL2 `three`):
   - scrolling lowers the camera down the wall; each experience card owns one glowing hold, today at the top and the first job at the foot;
   - from 1240 px with room beside the text column, the wall sits on the right and its holds are clickable (they scroll to the card);

@@ -1,14 +1,11 @@
 ---
 import "../../styles/global.css";
-import Particles from "../../components/organisms/Particles/index.astro";
 import { headScript } from "../../lib/viewHead";
 import SeoMeta from "../../components/atoms/SeoMeta/index.astro";
 
 interface Props {
     title?: string;
     description?: string;
-    /** Render the CSS particle backdrop. Pages with their own WebGL scene turn it off. */
-    particles?: boolean;
     /** Decide film / wall / text in the head (src/lib/view.ts), for pages with a WebGL backdrop. */
     view?: boolean;
     /** Share image under public/ (1200×630) and its alt text. */
@@ -23,7 +20,6 @@ interface Props {
 const {
     title = "Cristian Fernandez — Staff Engineer",
     description = "Staff Engineer, Tech Lead and Associate Professor based in Madrid, Spain.",
-    particles = true,
     view = false,
     ...seo
 } = Astro.props;
@@ -42,14 +38,11 @@ const {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@400;600&display=swap"
             rel="stylesheet"
         />
     </head>
-    <body
-        class="bg-dark-bg text-[#e0e0e8] font-rajdhani overflow-x-hidden leading-relaxed"
-    >
-        {particles && <Particles />}
+    <body>
         <slot />
 
         <!-- ── Lightbox ──────────────────────────────────────────────────────── -->
@@ -155,11 +148,11 @@ const {
             }
 
             function drawMatrix(): void {
-                ctx.fillStyle = "rgba(10, 10, 15, 0.05)";
+                ctx.fillStyle = "rgba(13, 18, 32, 0.05)"; // --color-slate-deep, fading the trail
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                ctx.fillStyle = "#39ff14";
-                ctx.font = '14px "Share Tech Mono", monospace';
+                ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-cyan").trim() || "cyan";
+                ctx.font = '14px "JetBrains Mono", monospace';
 
                 for (let i = 0; i < drops.length; i++) {
                     const char =
