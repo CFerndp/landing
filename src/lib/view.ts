@@ -96,14 +96,18 @@ export function gpuVerdict(probe: GpuProbe): View {
 export const WARMUP_FRAMES = 30;
 /** Frames measured after the warm-up. */
 export const SAMPLE_FRAMES = 90;
+/** Fewest frames worth judging (a slow device may only draw this many in a sample window). */
+export const MIN_FRAMES = 15;
+/** A sample never lasts longer than this, so a hopeless device is not kept waiting. */
+export const SAMPLE_MAX_MS = 2500;
 
 /**
  * Stage 3, once the scene runs: the median frame time after the warm-up.
  * Under 20 fps the scene is a slideshow, and the lighter version reads better.
  */
-export function frameVerdict(frameMs: number[], limitMs = 50): "ok" | "slow" | "unknown" {
-    const sample = frameMs.slice(WARMUP_FRAMES).filter((ms) => ms > 0 && ms < 1000);
-    if (sample.length < SAMPLE_FRAMES / 2) return "unknown";
+export function frameVerdict(frameMs: number[], limitMs = 50, warmup = WARMUP_FRAMES): "ok" | "slow" | "unknown" {
+    const sample = frameMs.slice(warmup).filter((ms) => ms > 0 && ms < 1000);
+    if (sample.length < MIN_FRAMES) return "unknown";
     const sorted = [...sample].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
     return median > limitMs ? "slow" : "ok";
@@ -121,10 +125,13 @@ export function startTier(d: { coarse: boolean; shortSide: number; cores?: numbe
     return "high";
 }
 
-/** Median frame time above which the film lowers its quality one notch (30 fps). */
-export const STEP_DOWN_MS = 33;
+/**
+ * Median frame time above which the film lowers its quality one notch (25 fps). Not 33 ms: a healthy
+ * device in a battery-saver mode caps rAF at 30 Hz, and its median sits right at 33.3 ms.
+ */
+export const STEP_DOWN_MS = 40;
 /** Median frame time above which, with nothing left to lower, the film hands over to the wall (20 fps). */
 export const HANDOVER_MS = 50;
 
-/** User agents that must never be redirected (search engines, link previews, audits). */
-export const BOT_UA = /bot|crawl|spider|slurp|mediapartners|lighthouse|pagespeed|headlesschrome|facebookexternalhit|embedly|preview|whatsapp|telegram/i;
+/** User agents that are never redirected (search engines, link previews, audits). "google" also catches Google-InspectionTool (URL Inspection, Rich Results) and GoogleOther, which carry no "bot". */
+export const BOT_UA = /bot|crawl|spider|slurp|google|lighthouse|pagespeed|headlesschrome|facebookexternalhit|embedly|preview|whatsapp|telegram/i;

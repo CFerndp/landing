@@ -325,7 +325,7 @@ Cristian asked for the site to pick, at load, one of: the film (`/`), `/cv` with
 2. **After first paint, before any three.js:** one WebGL2 context with `failIfMajorPerformanceCaveat`, plus the unmasked renderer string. No WebGL, or a software renderer (SwiftShader, llvmpipe), means plain text.
 3. **While running:** the median frame time over 90 frames after a 30-frame warm-up, restarted when the tab is hidden. Over 50 ms moves the film to the wall, and the wall to plain text. The downgrade is cached.
 
-Reduced motion: Cristian chose `/cv` with the wall for these visitors (checked in the head, after Save-Data and slow networks). Before handing over, the film lowers its own cost: phones and ≤ 4-core machines start on `medium`, and under 30 fps it drops to pixel ratio 1, then turns off post-processing.
+Reduced motion: Cristian chose `/cv` with the wall for these visitors (checked in the head, after Save-Data and slow networks). Before handing over, the film lowers its own cost: phones and ≤ 4-core machines start on `medium`, and under 25 fps (40 ms, so a device capped at 30 Hz is left alone) it drops to pixel ratio 1, then turns off post-processing; under 20 fps it drops everything at once. Frames only count while the page is visible and focused, because background and occluded windows get throttled rAF without `document.hidden`.
 
 ## Migration Plan
 

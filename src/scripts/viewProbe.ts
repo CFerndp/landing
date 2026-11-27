@@ -2,7 +2,7 @@
  * Browser side of the view choice (src/lib/view.ts): the GPU probe, the frame sampler
  * and the downgrade. No three.js here, so it costs a few hundred bytes.
  */
-import { encodeVerdict, SAMPLE_FRAMES, VIEW_CACHE_KEY, WARMUP_FRAMES, type GpuProbe, type View } from "../lib/view";
+import { encodeVerdict, SAMPLE_FRAMES, SAMPLE_MAX_MS, VIEW_CACHE_KEY, WARMUP_FRAMES, type GpuProbe, type View } from "../lib/view";
 
 /** True when the head script's decision is final (crawler, URL or a choice by hand). */
 export const viewIsFinal = () => "viewFinal" in document.documentElement.dataset;
@@ -31,23 +31,30 @@ export function probeGPU(): GpuProbe {
 }
 
 /**
- * Frame times (ms) from requestAnimationFrame, warm-up included. Time with the tab hidden is
- * not a frame time (rAF stops or throttles), so hiding the tab starts the sample again.
+ * Frame times (ms) from requestAnimationFrame, warm-up included. Only frames drawn while the page
+ * is visible and focused count: a background or occluded window gets throttled rAF (often without
+ * `document.hidden`), which says nothing about the device. Losing either starts the sample again.
  */
-export function sampleFrames(total = WARMUP_FRAMES + SAMPLE_FRAMES): Promise<number[]> {
+export function sampleFrames(total = WARMUP_FRAMES + SAMPLE_FRAMES, maxMs = SAMPLE_MAX_MS): Promise<number[]> {
     return new Promise((resolve) => {
         let times: number[] = [];
         let last = 0;
+        let started = performance.now();
         const reset = () => {
             times = [];
             last = 0;
+            started = performance.now();
         };
         document.addEventListener("visibilitychange", reset);
+        window.addEventListener("blur", reset);
         const tick = (now: number) => {
-            if (!document.hidden && last) times.push(now - last);
-            last = document.hidden ? 0 : now;
-            if (times.length >= total) {
+            const active = !document.hidden && document.hasFocus();
+            if (!active) started = now;
+            if (active && last) times.push(now - last);
+            last = active ? now : 0;
+            if (times.length >= total || (active && now - started > maxMs)) {
                 document.removeEventListener("visibilitychange", reset);
+                window.removeEventListener("blur", reset);
                 resolve(times);
             } else requestAnimationFrame(tick);
         };

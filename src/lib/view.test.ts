@@ -45,6 +45,9 @@ describe("decideView (stage 1, head)", () => {
         expect(decideView({ now, bot: true, saveData: true, cached: encodeVerdict("text", now) })).toMatchObject({ view: "film", final: true });
         expect(BOT_UA.test("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")).toBe(true);
         expect(BOT_UA.test("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36")).toBe(false);
+        expect(BOT_UA.test("Mozilla/5.0 (Linux; Android 6.0.1) Chrome/142.0 Mobile Safari/537.36 (compatible; Google-InspectionTool/1.0;)")).toBe(true);
+        expect(BOT_UA.test("Mozilla/5.0 (compatible; GoogleOther)")).toBe(true);
+        expect(BOT_UA.test("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 GSA/350.0 Mobile/15E148 Safari/604.1")).toBe(false);
     });
 
     it("reads its own cached downgrade until it expires", () => {
@@ -97,10 +100,19 @@ describe("startTier and step-down", () => {
         expect(startTier({ coarse: false, shortSide: 900 })).toBe("high");
     });
 
-    it("steps down at 30 fps, well before the 20 fps handover", () => {
+    it("steps down under 25 fps, well before the 20 fps handover", () => {
         const frames = (ms: number) => Array.from({ length: WARMUP_FRAMES + SAMPLE_FRAMES }, () => ms);
-        expect(frameVerdict(frames(40), STEP_DOWN_MS)).toBe("slow");
-        expect(frameVerdict(frames(40))).toBe("ok");
+        expect(frameVerdict(frames(45), STEP_DOWN_MS)).toBe("slow");
+        expect(frameVerdict(frames(45))).toBe("ok");
+    });
+
+    it("leaves a healthy device capped at 30 Hz alone", () => {
+        const frames = Array.from({ length: WARMUP_FRAMES + SAMPLE_FRAMES }, () => 33.4);
+        expect(frameVerdict(frames, STEP_DOWN_MS)).toBe("ok");
+    });
+
+    it("judges a short, warm-up-free sample from a slow device", () => {
+        expect(frameVerdict(Array.from({ length: 20 }, () => 100), 50, 0)).toBe("slow");
     });
 });
 

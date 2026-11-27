@@ -55,7 +55,7 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
             import { mountFilm } from "../../scripts/journey/film";
             import { soundWasOn } from "../../scripts/journey/audio";
             import type { RouteScene } from "../../scripts/journey/scene";
-            import { frameVerdict, gpuVerdict, HANDOVER_MS, startTier, STEP_DOWN_MS, type View } from "../../lib/view";
+            import { frameVerdict, gpuVerdict, HANDOVER_MS, SAMPLE_FRAMES, startTier, STEP_DOWN_MS, WARMUP_FRAMES, type View } from "../../lib/view";
             import { probeGPU, rememberDowngrade, sampleFrames, viewIsFinal } from "../../scripts/viewProbe";
 
             const root = document.querySelector("[data-film]") as HTMLElement;
@@ -120,12 +120,19 @@ const absolute = (path: string) => new URL(path, Astro.site ?? "https://cferndp.
              * left to lower and under 20 fps, it hands over to the wall. Sampling is rAF timestamps only.
              */
             async function watchFrames(running: RouteScene): Promise<void> {
+                let warmup = WARMUP_FRAMES;
                 while (scene === running) {
-                    const frames = await sampleFrames();
+                    const frames = await sampleFrames(warmup + SAMPLE_FRAMES);
                     if (scene !== running) return;
-                    if (frameVerdict(frames, STEP_DOWN_MS) !== "slow") continue;
-                    if (running.stepDown()) continue;
-                    if (frameVerdict(frames, HANDOVER_MS) === "slow" && !viewIsFinal()) return downgrade("wall");
+                    const hopeless = frameVerdict(frames, HANDOVER_MS, warmup) === "slow";
+                    const slow = hopeless || frameVerdict(frames, STEP_DOWN_MS, warmup) === "slow";
+                    warmup = 0;
+                    if (!slow) continue;
+                    // Far too slow: take every notch at once, and give it one more sample.
+                    let lowered = running.stepDown();
+                    if (hopeless) while (running.stepDown()) lowered = true;
+                    if (lowered) continue;
+                    if (hopeless && !viewIsFinal()) return downgrade("wall");
                 }
             }
 

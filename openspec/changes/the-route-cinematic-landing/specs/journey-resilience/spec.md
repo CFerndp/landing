@@ -66,17 +66,17 @@ The site SHALL give each visitor one of three versions, chosen from the device's
 
 ### Requirement: Adaptive quality
 
-The film SHALL start phones, tablets and machines with 4 or fewer cores at medium quality, SHALL keep measuring its frame rate while running, and SHALL lower its rendering cost one notch (pixel ratio, then post-processing) whenever the median frame time stays above 33 ms (under 30 fps), before handing over to the wall version.
+The film SHALL start phones, tablets and machines with 4 or fewer cores at medium quality, SHALL keep measuring its frame rate while running, and SHALL lower its rendering cost one notch (pixel ratio, then post-processing) whenever the median frame time stays above 40 ms (under 25 fps; a healthy device capped at 30 Hz is left alone), before handing over to the wall version.
 
 #### Scenario: Slow device
 
-- **WHEN** the median frame time over about 2 seconds is above 33 ms
+- **WHEN** the median frame time over about 2 seconds, measured while the page is visible and focused, is above 40 ms
 - **THEN** the scene lowers its pixel ratio, or drops post-processing if the ratio is already 1, and keeps running
 
 #### Scenario: Nothing left to lower
 
-- **WHEN** the scene has no notch left and its median frame time is above 50 ms
-- **THEN** the visitor is moved to the wall version, and the next visits start there
+- **WHEN** the median frame time is above 50 ms
+- **THEN** the scene drops every notch at once and, if it is still above 50 ms in the next sample, the visitor is moved to the wall version, and the next visits start there
 
 ### Requirement: Reduced motion
 
