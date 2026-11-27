@@ -86,8 +86,17 @@ describe("frameVerdict (stage 3, while running)", () => {
         expect(frameVerdict([...frames(16.7), 300, 300, 300])).toBe("ok");
     });
 
+    it("calls a device slow when the time cap ends the sample first", () => {
+        // 250 ms frames: about 10 in a 2.5 s window, all inside the warm-up.
+        expect(frameVerdict(Array.from({ length: 10 }, () => 250))).toBe("slow");
+        expect(frameVerdict(Array.from({ length: 5 }, () => 520), 50, 0)).toBe("slow");
+        // Two long compile frames and nothing else is not a verdict.
+        expect(frameVerdict([1300, 1300])).toBe("unknown");
+    });
+
     it("does not judge on too few frames", () => {
-        expect(frameVerdict(frames(70, WARMUP_FRAMES + 10))).toBe("unknown");
+        // A short window that ended early (tab hidden, page left) is not a verdict.
+        expect(frameVerdict(frames(16.7, WARMUP_FRAMES + 10))).toBe("unknown");
     });
 });
 

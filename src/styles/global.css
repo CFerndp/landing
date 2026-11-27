@@ -24,7 +24,7 @@
   --card-bg: color-mix(in srgb, var(--color-slate-deep) 88%, transparent);
   --card-border: color-mix(in srgb, var(--color-granite) 16%, transparent);
   --muted: color-mix(in srgb, var(--color-paper) 68%, var(--color-slate));
-  --faint: color-mix(in srgb, var(--color-paper) 45%, var(--color-slate));
+  --faint: color-mix(in srgb, var(--color-paper) 56%, var(--color-slate)); /* 5.2:1 on slate, AA for small text */
 }
 
 /* ── BASE ───────────────────────────────────────────────────────────────────── */

@@ -107,7 +107,14 @@ export const SAMPLE_MAX_MS = 2500;
  */
 export function frameVerdict(frameMs: number[], limitMs = 50, warmup = WARMUP_FRAMES): "ok" | "slow" | "unknown" {
     const sample = frameMs.slice(warmup).filter((ms) => ms > 0 && ms < 1000);
-    if (sample.length < MIN_FRAMES) return "unknown";
+    if (sample.length < MIN_FRAMES) {
+        // The window hit its time cap before enough frames: that itself says the device is slow.
+        // Judge on everything but the first two frames (shader compilation), if a few are left.
+        const elapsed = frameMs.reduce((sum, ms) => sum + Math.max(0, ms), 0);
+        const rest = frameMs.slice(2).filter((ms) => ms > 0).sort((x, y) => x - y);
+        if (elapsed < SAMPLE_MAX_MS * 0.9 || rest.length < 3) return "unknown";
+        return rest[Math.floor(rest.length / 2)] > limitMs ? "slow" : "ok";
+    }
     const sorted = [...sample].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
     return median > limitMs ? "slow" : "ok";

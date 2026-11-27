@@ -13,7 +13,7 @@ interface Props {}
 </div>
 
 <script>
-    import { frameVerdict, gpuVerdict } from "../../../lib/view";
+    import { frameVerdict, gpuVerdict, HANDOVER_MS, SAMPLE_FRAMES, WARMUP_FRAMES } from "../../../lib/view";
     import { currentView, probeGPU, rememberDowngrade, sampleFrames, viewIsFinal } from "../../../scripts/viewProbe";
 
     const root = document.querySelector<HTMLElement>(".route-scene");
@@ -45,12 +45,18 @@ interface Props {}
             const stop = startRouteScene({ canvas, reducedMotion });
             requestAnimationFrame(() => (root.dataset.state = "ready"));
             // A wall that cannot hold 20 fps makes scrolling worse: fade it out and keep the text.
+            // It keeps checking while it runs (rAF timestamps only), like the film.
             if (!viewIsFinal()) {
-                const frames = await sampleFrames();
-                if (frameVerdict(frames) === "slow") {
+                let warmup = WARMUP_FRAMES;
+                for (;;) {
+                    const frames = await sampleFrames(warmup + SAMPLE_FRAMES);
+                    const verdict = frameVerdict(frames, HANDOVER_MS, warmup);
+                    warmup = 0;
+                    if (verdict !== "slow") continue;
                     root.dataset.state = "unsupported";
                     setTimeout(stop, 1500);
                     toText();
+                    return;
                 }
             }
         } catch (err) {
